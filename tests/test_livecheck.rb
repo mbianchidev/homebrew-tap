@@ -32,4 +32,33 @@ class TapLivecheckTest < Minitest::Test
     end
     assert_raises(RuntimeError) { TapLivecheck.evaluate(output(current: "1.2.4", newer: true), QUALIFIED) }
   end
+
+  def test_failed_livecheck_commands_are_retried_before_failing
+    error = JSON.generate([{ "cask" => "example-app", "status" => "error", "messages" => ["Mock error page"] }])
+    sleeps = []
+    sleeper = ->(seconds) { sleeps << seconds }
+    results = [[error, false], [output(latest: "1.2.4", outdated: true), true]]
+    assert_output(nil, /attempt 1 of 3/) do
+      assert_match "behind upstream 1.2.4", TapLivecheck.check(QUALIFIED, sleeper: sleeper) { results.shift }
+    end
+    assert_equal [20], sleeps
+
+    calls = 0
+    failure = assert_raises(RuntimeError) do
+      capture_io { TapLivecheck.check(QUALIFIED, sleeper: sleeper) { calls += 1; [error, false] } }
+    end
+    assert_match "after 3 attempts", failure.message
+    assert_equal [3, [20, 20, 40]], [calls, sleeps]
+  end
+
+  def test_successful_livecheck_commands_are_evaluated_once
+    calls = 0
+    assert_raises(RuntimeError) do
+      TapLivecheck.check(QUALIFIED, sleeper: ->(_) { flunk "unexpected retry" }) do
+        calls += 1
+        [output(current: "1.2.4", newer: true), true]
+      end
+    end
+    assert_equal 1, calls
+  end
 end

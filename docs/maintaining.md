@@ -121,7 +121,9 @@ that check failed unrelated PRs and pushes until the updater landed each
 release, and update CI whenever a newer release appeared while it ran. A
 separate `brew livecheck` step still fails when livecheck cannot resolve a
 version or the cask is newer than upstream, and only warns when an update is
-pending. The hourly updater owns freshness, and the merger refuses outdated
+pending. A failed `brew livecheck` command is retried twice, after 20 and 40
+seconds, because GitHub's API occasionally answers with an HTML error page;
+it fails once the third attempt also fails. The hourly updater owns freshness, and the merger refuses outdated
 batches.
 
 Ubuntu x86_64 jobs follow `ubuntu-latest`. GitHub provides only versioned

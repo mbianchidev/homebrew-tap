@@ -32,7 +32,11 @@ end
 def audit_cask!(qualified, except: [])
   run!("brew", "audit", "--cask", "--strict", "--online",
        "--except=#{(["livecheck_version"] + except).join(",")}", qualified)
-  warning = TapLivecheck.evaluate(capture!("brew", "livecheck", "--cask", "--json", qualified), qualified)
+  warning = TapLivecheck.check(qualified) do
+    output, errors, status = Open3.capture3("brew", "livecheck", "--cask", "--json", qualified)
+    warn errors unless errors.empty?
+    [output, status.success?]
+  end
   puts "::warning::#{warning}" if warning
 rescue RuntimeError => e
   abort e.message
