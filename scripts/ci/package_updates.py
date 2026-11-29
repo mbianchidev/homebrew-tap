@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -22,7 +23,7 @@ run = sendbox.run
 DIGEST = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 UPDATE_BRANCH = re.compile(r"automation/package-updates-[0-9a-f]{16}")
-PREVIEW = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-preview\.([1-9][0-9]*)")
+PRERELEASE = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-({labels})\.([1-9][0-9]*)"
 CI_JOBS = {
     "validate",
     "Package lifecycle (macos-latest)",
@@ -31,6 +32,40 @@ CI_JOBS = {
 }
 RUN_COMPLETION_POLLS = 30
 RUN_COMPLETION_INTERVAL = 10
+
+
+def versioned_pattern(text, placeholder="@VERSION@"):
+    """Escape a literal containing version placeholders; the first captures the version, later ones repeat it."""
+    parts = re.escape(text).split(placeholder)
+    if len(parts) < 2:
+        raise ValueError("Expected a versioned literal.")
+    return parts[0] + r'(?P<version>[^/"]+)' + "(?P=version)".join(parts[1:])
+
+
+@dataclass(frozen=True)
+class Dependency:
+    """A formula resource whose exact version the main npm tarball pins in its `package.json`."""
+    resource: str
+    npm_name: str
+    # Release source and asset layout; its `path` is the dependent formula.
+    package: "Package"
+
+    def check_version(self, version):
+        stable = isinstance(version, str) and sendbox.STABLE.fullmatch(version)
+        try:
+            prerelease = self.package.parse_prerelease(version)
+        except ValueError:
+            prerelease = None
+        if not stable and not prerelease:
+            raise ValueError(f"{self.npm_name} must be pinned to one exact release version, not {version!r}.")
+        return version
+
+    def version_from(self, names):
+        pattern = versioned_pattern(self.package.templates[0].format(version="@VERSION@"))
+        versions = {match["version"] for name in names if (match := re.fullmatch(pattern, name))}
+        if len(versions) != 1:
+            raise ValueError(f"Expected one verified {self.resource} release asset.")
+        return self.check_version(versions.pop())
 
 
 @dataclass(frozen=True)
@@ -43,8 +78,22 @@ class Package:
     # One DMG with a top-level cask checksum; without a manifest, a bare-digest `.sha256`.
     single_dmg: bool = False
     tag_prefix: str = "v"
-    # Prerelease-only projects publish `X.Y.Z-preview.N` GitHub prereleases instead of stable releases.
-    preview: bool = False
+    # Prerelease-only projects publish `X.Y.Z-<label>.N` GitHub prereleases instead of stable releases.
+    # Labels are listed from lowest to highest precedence.
+    prerelease: tuple[str, ...] = ()
+    # Algorithm of the published checksum manifest; GitHub asset digests are always SHA-256.
+    checksum: str = "sha256"
+    # npm formulae take their version from the literal URL, which Homebrew scans, and install exact
+    # dependency resources pinned by the main tarball.
+    dependencies: tuple[Dependency, ...] = ()
+
+    @property
+    def preview(self):
+        return bool(self.prerelease)
+
+    @property
+    def scanned_version(self):
+        return bool(self.dependencies)
 
     @property
     def channel(self):
@@ -52,7 +101,8 @@ class Package:
 
     @property
     def tag_format(self):
-        return self.tag("X.Y.Z-preview.N" if self.preview else "X.Y.Z")
+        labels = self.prerelease[0] if len(self.prerelease) == 1 else f"({'|'.join(self.prerelease)})"
+        return self.tag(f"X.Y.Z-{labels}.N" if self.preview else "X.Y.Z")
 
     def tag(self, version):
         return f"{self.tag_prefix}{version}"
@@ -60,13 +110,18 @@ class Package:
     def release_url(self, version, name):
         return f"https://github.com/{self.repository}/releases/download/{self.tag(version)}/{name}"
 
+    def parse_prerelease(self, version):
+        labels = "|".join(map(re.escape, self.prerelease))
+        match = re.fullmatch(PRERELEASE.format(labels=labels), version) if labels and isinstance(version, str) else None
+        if not match:
+            raise ValueError(f"Not a {self.name} preview version: {version}")
+        major, minor, patch, label, number = match.groups()
+        return int(major), int(minor), int(patch), self.prerelease.index(label), int(number)
+
     def parse_version(self, version):
         if not self.preview:
             return sendbox.stable_version(version)
-        match = PREVIEW.fullmatch(version) if isinstance(version, str) else None
-        if not match:
-            raise ValueError(f"Not a {self.name} preview version: {version}")
-        return tuple(map(int, match.groups()))
+        return self.parse_prerelease(version)
 
     def asset_names(self, version):
         return tuple(template.format(version=version) for template in self.templates)
@@ -77,6 +132,9 @@ class Package:
         return self.manifest or tuple(f"{name}.sha256" for name in self.asset_names(version))
 
 
+# GitHub Packages serves Moguri's npm packages only with a token, so the TUI formula installs the
+# exact SDK tarball its own `package.json` pins from the SDK's public GitHub release instead.
+MOGURI_PRERELEASES = ("alpha", "beta", "rc")
 PACKAGES = {
     "sendbox": Package(
         "sendbox", "Formula/sendbox.rb", sendbox.REPOSITORY,
@@ -111,13 +169,35 @@ PACKAGES = {
     "stainless": Package(
         "stainless", "Casks/stainless.rb", "stainless-browser/stainless",
         ("Stainless-{version}-macos-arm64.dmg",), "SHA256SUMS",
-        single_dmg=True, tag_prefix="stainless-preview-v", preview=True,
+        single_dmg=True, tag_prefix="stainless-preview-v", prerelease=("preview",),
+    ),
+    "moguri": Package(
+        "moguri", "Casks/moguri.rb", "moguri-dev/moguri",
+        ("Moguri-{version}-macos-arm64.dmg",), "SHA256SUMS",
+        single_dmg=True, prerelease=MOGURI_PRERELEASES,
+    ),
+    "moguri-tui": Package(
+        "moguri-tui", "Formula/moguri-tui.rb", "moguri-dev/moguri-tui",
+        ("moguri-dev-tui-{version}.tgz",), "SHA512SUMS",
+        prerelease=MOGURI_PRERELEASES, checksum="sha512",
+        dependencies=(Dependency("moguri-sdk", "@moguri-dev/sdk", Package(
+            "moguri-sdk", "Formula/moguri-tui.rb", "moguri-dev/moguri-sdk",
+            ("moguri-dev-sdk-{version}.tgz",), "SHA512SUMS",
+            prerelease=MOGURI_PRERELEASES, checksum="sha512",
+        )),),
     ),
 }
 
 
 def current_version(package, text):
     versions = sendbox.VERSION_LINE.findall(text)
+    if package.scanned_version:
+        # Homebrew scans this formula's version from its literal URL; a `version` line would be redundant.
+        url = versioned_pattern(package.release_url("@VERSION@", package.templates[0].format(version="@VERSION@")))
+        urls = re.findall(r'^  url "' + url + '"$', text, re.MULTILINE)
+        if versions or len(urls) != 1:
+            raise ValueError(f"Expected exactly one canonical {package.channel} package URL and no version line.")
+        versions = urls
     if len(versions) != 1:
         raise ValueError(f"Expected exactly one {package.channel} package version.")
     package.parse_version(versions[0])
@@ -154,8 +234,48 @@ def latest_release(package):
     return max(candidates, key=lambda release: package.parse_version(release_version(package, release)))
 
 
-def release_digests(package, release):
+def npm_manifest(path):
+    with tarfile.open(path, "r:gz") as archive:
+        members = [member for member in archive.getmembers() if member.name == "package/package.json"]
+        if len(members) != 1 or not members[0].isfile():
+            raise ValueError(f"Expected one package/package.json in {path.name}")
+        manifest = json.load(archive.extractfile(members[0]))
+    if not isinstance(manifest, dict):
+        raise ValueError(f"Expected an npm package manifest in {path.name}")
+    return manifest
+
+
+def npm_dependencies(package, release, digests):
+    """Read exact dependency pins from the verified main npm tarball and fetch their releases."""
+    if not package.dependencies:
+        return []
     version = release_version(package, release)
+    name = package.asset_names(version)[0]
+    with tempfile.TemporaryDirectory(prefix="tap-npm-manifest-") as directory:
+        path = Path(directory) / name
+        run(
+            "gh", "release", "download", package.tag(version), "--repo", package.repository,
+            "--pattern", name, "--output", path,
+        )
+        with path.open("rb") as artifact:
+            if hashlib.file_digest(artifact, "sha256").hexdigest() != digests[name]:
+                raise ValueError(f"Downloaded bytes disagree with GitHub digest for {name}")
+        manifest = npm_manifest(path)
+    pins = manifest.get("dependencies")
+    if manifest.get("version") != version or not isinstance(pins, dict):
+        raise ValueError(f"{name} does not declare version {version} and its dependencies.")
+    resolved = []
+    for dependency in package.dependencies:
+        pinned = dependency.check_version(pins.get(dependency.npm_name))
+        source = dependency.package
+        resolved.append((
+            dependency, pinned,
+            sendbox.api(f"repos/{source.repository}/releases/tags/{source.tag(pinned)}"),
+        ))
+    return resolved
+
+
+def asset_digests(package, version, release):
     assets = release.get("assets")
     if not isinstance(assets, list) or any(not isinstance(asset, dict) for asset in assets):
         raise ValueError("Expected published release assets.")
@@ -173,6 +293,52 @@ def release_digests(package, release):
             raise ValueError(f"Missing GitHub SHA-256 digest for {name}")
         digests[name] = digest.removeprefix("sha256:")
     return digests
+
+
+def release_digests(package, release):
+    """Map main asset names, and `<resource>/<name>` for dependency assets, to GitHub SHA-256 digests."""
+    digests = asset_digests(package, release_version(package, release), release)
+    for dependency, version, dependency_release in npm_dependencies(package, release, digests):
+        source = dependency.package
+        if (
+            not isinstance(dependency_release, dict) or dependency_release.get("tag_name") != source.tag(version)
+            or dependency_release.get("draft") is not False
+            or dependency_release.get("prerelease") is not ("-" in version)
+        ):
+            raise ValueError(f"Expected the published {dependency.npm_name} {version} release.")
+        for name, digest in asset_digests(source, version, dependency_release).items():
+            digests[f"{dependency.resource}/{name}"] = digest
+    return digests
+
+
+def dependency_digests(dependency, digests):
+    prefix = f"{dependency.resource}/"
+    own = {name.removeprefix(prefix): digest for name, digest in digests.items() if name.startswith(prefix)}
+    return dependency.version_from(own), own
+
+
+def resource_pattern(dependency):
+    source = dependency.package
+    url = versioned_pattern(source.release_url("@VERSION@", source.templates[0].format(version="@VERSION@")))
+    return re.compile(
+        rf'^  resource "{re.escape(dependency.resource)}" do\n    url "{url}"\n'
+        r'    sha256 "(?P<digest>[0-9a-f]{64})"\n  end$', re.MULTILINE,
+    )
+
+
+def update_resource(dependency, text, digests):
+    pattern = resource_pattern(dependency)
+    if len(pattern.findall(text)) != 1:
+        raise ValueError(f"Expected one canonical {dependency.resource} resource URL/checksum.")
+    version, own = dependency_digests(dependency, digests)
+    name = dependency.package.asset_names(version)[0]
+    if not DIGEST.fullmatch(own[name]):
+        raise ValueError(f"Invalid digest for {name}")
+    replacement = (
+        f'  resource "{dependency.resource}" do\n    url "{dependency.package.release_url(version, name)}"\n'
+        f'    sha256 "{own[name]}"\n  end'
+    )
+    return pattern.sub(lambda match: replacement, text)
 
 
 def definition_pattern(package, version, name):
@@ -225,6 +391,8 @@ def update_text(package, text, version, digests):
                 else f'{indent}url "{url}"\n{indent}sha256 "{digest}"'
             )
         text = pattern.sub(lambda match: replacement, text)
+    for dependency in package.dependencies:
+        text = update_resource(dependency, text, digests)
     return sendbox.VERSION_LINE.sub(f'  version "{version}"', text)
 
 
@@ -242,14 +410,15 @@ def prepare_update(package, original, release):
     return version, updated
 
 
-def published_checksums(text, single_asset=None):
+def published_checksums(text, single_asset=None, algorithm="sha256"):
+    digest = re.compile(rf"[0-9a-f]{{{2 * hashlib.new(algorithm).digest_size}}}")
     lines = text.splitlines()
-    if single_asset and len(lines) == 1 and DIGEST.fullmatch(lines[0]):
+    if single_asset and len(lines) == 1 and digest.fullmatch(lines[0]):
         return {single_asset: lines[0]}
     checksums = {}
     for line in lines:
         fields = line.split()
-        if len(fields) != 2 or not DIGEST.fullmatch(fields[0]):
+        if len(fields) != 2 or not digest.fullmatch(fields[0]):
             raise ValueError("Invalid published checksum entry.")
         name = fields[1].removeprefix("*")
         if name in checksums:
@@ -258,11 +427,10 @@ def published_checksums(text, single_asset=None):
     return checksums
 
 
-def verify_release(package, release):
-    version = release_version(package, release)
-    digests = release_digests(package, release)
+def verify_assets(package, version, digests):
     with tempfile.TemporaryDirectory(prefix="tap-release-verification-") as directory:
         root = Path(directory)
+        local = {}
         for name, expected in digests.items():
             path = root / name
             run(
@@ -273,21 +441,31 @@ def verify_release(package, release):
                 actual = hashlib.file_digest(artifact, "sha256").hexdigest()
             if actual != expected:
                 raise ValueError(f"Downloaded bytes disagree with GitHub digest for {name}")
+            with path.open("rb") as artifact:
+                local[name] = hashlib.file_digest(artifact, package.checksum).hexdigest()
         published = {}
         for name in package.checksum_names(version):
             single = package.asset_names(version)[0] if package.single_dmg and not package.manifest else None
-            checksums = published_checksums((root / name).read_text(), single)
+            checksums = published_checksums((root / name).read_text(), single, package.checksum)
             if not package.manifest and set(checksums) != {name.removesuffix(".sha256")}:
                 raise ValueError(f"Unexpected published checksum names in {name}")
             if any(published[name] != checksums[name] for name in published.keys() & checksums.keys()):
                 raise ValueError("Conflicting checksums across published manifests.")
             published.update(checksums)
         for name in package.asset_names(version):
-            if published.get(name) != digests[name]:
+            if published.get(name) != local[name]:
                 raise ValueError(f"Published checksum and GitHub digest disagree for {name}")
             if package.name == "sendbox":
                 sendbox.verify_attestation(root / name, version)
-    print(f"Verified all {package.name} {version} artifacts and published checksums.")
+
+
+def verify_release(package, release):
+    version = release_version(package, release)
+    digests = release_digests(package, release)
+    verify_assets(package, version, {name: digest for name, digest in digests.items() if "/" not in name})
+    for dependency in package.dependencies:
+        verify_assets(dependency.package, *dependency_digests(dependency, digests))
+    print(f"Verified all {package.name} {version} artifacts, dependencies and published checksums.")
 
 
 def prefetch(package):

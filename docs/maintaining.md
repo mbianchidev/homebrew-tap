@@ -6,8 +6,8 @@
 
 | Path | Purpose |
 | --- | --- |
-| [`Formula/`](../Formula) | Sendbox and sql-not-so-lite package definitions |
-| [`Casks/`](../Casks) | KillSwitch, Porto, Denote, Shipwatch and Stainless desktop apps |
+| [`Formula/`](../Formula) | Sendbox, sql-not-so-lite and Moguri TUI package definitions |
+| [`Casks/`](../Casks) | KillSwitch, Porto, Denote, Shipwatch, Stainless and Moguri desktop apps |
 | [`audit_exceptions/`](../audit_exceptions) | Homebrew audit exceptions, such as allowed GitHub prereleases |
 | [`scripts/ci/`](../scripts/ci) | Package lifecycle checks and verified release updates |
 | [`tests/`](../tests) | Mock-data regression tests |
@@ -144,6 +144,10 @@ database, stops the temporary daemon and checks uninstall/data preservation.
 Its home and scan root are temporary fixtures, not the runner's actual data.
 No browser is opened.
 
+Moguri TUI's formula test runs `moguri --help`, sends the SDK's remote worker
+bridge an invalid bootstrap and expects its JSON refusal, and loads the native
+PTY module the formula keeps. It starts no service and reads no credentials.
+
 KillSwitch uses the same isolated lifecycle check available locally. Its strict
 online audit also excepts `token_conflicts`: the explicitly qualified cask
 shares a token with an unrelated core VPN formula. Normal token syntax and all
@@ -156,6 +160,16 @@ regular release fails the audit until the cask moves to a stable channel. Every
 other audit check stays enabled. Its livecheck reads GitHub releases with a block
 that accepts only published `stainless-preview-v` prereleases, because
 `:github_latest` skips prereleases.
+
+Moguri also publishes only GitHub prereleases and is listed as `all` in the same
+allowlist. The Moguri cask and Moguri TUI formula livechecks accept only
+published `vX.Y.Z-alpha.N`, `-beta.N` and `-rc.N` prereleases.
+
+The Moguri cask and the Moguri TUI formula both install a `moguri` command.
+Homebrew 7 accepts only casks in a cask's `conflicts_with` and ignores casks in a
+formula's, so neither can declare the conflict; their caveats and guides say to
+install only one. Lifecycle CI installs and removes each package in turn, so the
+second never finds the first's link.
 
 Draft pull requests run package CI. Obsolete runs are canceled, matrices fail
 fast, and package downloads are cached by OS/architecture. Validation and
@@ -176,7 +190,7 @@ full network isolation.
 ### Scheduled updates for all packages
 
 The **Package updates** workflow checks Sendbox, sql-not-so-lite, KillSwitch,
-Porto, Denote, Shipwatch and Stainless
+Porto, Denote, Shipwatch, Stainless, Moguri and Moguri TUI
 hourly at **17 minutes past the hour UTC**. It can also run manually from the
 Actions tab on `main`; manual runs default to a dry run. Clear the dry-run option
 to publish updates.
@@ -208,15 +222,32 @@ duplicate entries within a manifest or conflicting shared digests fail.
 Both architecture-specific DMGs must be present and verified before a cask
 update is published.
 
-Packages registered with `preview=True` follow a prerelease-only channel
+Packages registered with `prerelease` labels follow a prerelease-only channel
 instead of stable `vX.Y.Z` releases. Stainless publishes only
-`stainless-preview-vX.Y.Z-preview.N` GitHub prereleases, and GitHub's latest
-release excludes prereleases, so the updater takes the highest published
-preview among the repository's 100 most recent releases. Drafts are ignored;
-a release under that tag prefix that is not a prerelease, or that uses another
-version format, fails explicitly. The same digest and checksum verification,
-batching, CI and merge rules apply. When Stainless publishes stable releases,
-change its registry entry, livecheck and audit exception in one PR.
+`stainless-preview-vX.Y.Z-preview.N` GitHub prereleases, and Moguri and Moguri
+TUI only `vX.Y.Z-alpha.N`, `-beta.N` and `-rc.N` ones, ordered alpha before
+beta before rc. GitHub's latest release excludes prereleases, so the updater
+takes the highest published prerelease among the repository's 100 most recent
+releases. Drafts are ignored; a release under that tag prefix that is not a
+prerelease, or that uses another version format, fails explicitly. The same
+digest and checksum verification, batching, CI and merge rules apply. When one
+of these projects publishes stable releases, change its registry entry,
+livecheck and audit exception in one PR.
+
+Moguri releases come from [`moguri-dev/moguri`](https://github.com/moguri-dev/moguri)
+and publish one Apple silicon DMG listed in `SHA256SUMS` (`single_dmg` with a
+manifest). Moguri TUI releases come from
+[`moguri-dev/moguri-tui`](https://github.com/moguri-dev/moguri-tui) and publish
+an npm tarball listed in `SHA512SUMS` (`checksum="sha512"`): the updater checks
+each file's SHA-256 against GitHub's digest and its SHA-512 against the
+manifest. The tarball depends on `@moguri-dev/sdk`, which GitHub Packages serves
+only with a token, so the formula installs the SDK tarball as a resource from
+[`moguri-dev/moguri-sdk`](https://github.com/moguri-dev/moguri-sdk) releases.
+The updater reads the exact SDK version from the verified TUI tarball's
+`package.json`, refuses ranges, tags and missing pins, requires that SDK
+release to be published with a matching prerelease flag, and verifies its
+tarball against GitHub's digest and its own `SHA512SUMS` before it rewrites
+the formula's URL, checksum and resource together.
 
 The updater changes only versions, versioned release URLs where necessary and
 checksums. All pending releases are verified before any definition is written and
@@ -311,7 +342,9 @@ credentials or source-driven tap branches. Their separate macOS packaging PRs
 correct app sealing while preserving release checksums and provenance.
 Stainless publishes its versioned preview DMG and `SHA256SUMS` from its own
 release tooling without writing to this tap, so it needs no tap credential
-either.
+either. Moguri, Moguri TUI and the Moguri SDK publish their DMG, npm tarballs
+and checksum manifests from their own release tooling and do not write to
+this tap.
 Ad-hoc signatures are not Developer ID signing or notarization; casks retain
 quarantine and never re-sign downloaded apps or start runtimes.
 

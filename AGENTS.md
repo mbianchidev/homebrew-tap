@@ -70,9 +70,14 @@ Every package, formula or cask, needs all of the following in one PR:
 3. **Updater registration.** Add a `Package` entry to `PACKAGES` in
    `scripts/ci/package_updates.py` with the repository, asset name templates and
    checksum manifest (or `single_dmg=True`), plus `tag_prefix` for tags other
-   than `vX.Y.Z` and `preview=True` for prerelease-only projects. Add mock-data
-   cases in `tests/test_package_updates.py`. The updater rewrites definitions
-   with exact patterns, so keep the layouts below.
+   than `vX.Y.Z`, `prerelease=(<labels>)` for prerelease-only projects, and
+   `checksum="sha512"` for SHA-512 manifests. npm formulae whose dependencies
+   are not on the public npm registry list them as `dependencies`, which the
+   updater reads from the tarball's exact `package.json` pins (see
+   `Formula/moguri-tui.rb`). Add mock-data cases in
+   `tests/test_package_updates.py`. The updater rewrites definitions with exact
+   patterns, so keep the layouts below; a test checks every definition in the
+   tap still matches them.
    When an upstream repository moves, update `url`, `homepage`, its registry
    `repository` and docs links in one PR. The updater rejects releases whose
    download URLs name another owner, even though GitHub redirects old URLs.
@@ -92,6 +97,10 @@ Every package, formula or cask, needs all of the following in one PR:
 - Literal versioned `url` immediately followed by its `sha256`, inside
   `on_macos`/`on_linux` and `on_arm`/`on_intel` blocks per platform artifact
   (see `Formula/sql-not-so-lite.rb`). One stable `version "X.Y.Z"` line.
+- A platform-independent npm tarball with registered `dependencies` instead
+  uses one top-level literal `url` and `sha256` with no `version` line, since
+  Homebrew scans it from the URL, and one `resource "<name>"` block per
+  dependency with its literal `url` and `sha256` (see `Formula/moguri-tui.rb`).
 - Declare platform limits (`depends_on arch:`, `depends_on macos:`) and cover
   only platforms with real artifacts. Do not add new Intel-only macOS builds.
 - A `test do` block that exercises real behavior without network access or

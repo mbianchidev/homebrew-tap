@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -13,11 +14,42 @@ from unittest import mock
 from scripts.ci import package_updates as UPDATES
 
 
+REAL_NPM_DEPENDENCIES = UPDATES.npm_dependencies
+
+
 def mock_version(package, version):
-    """Map a mock stable version to the first preview on prerelease-only channels."""
+    """Map a mock stable version to the first prerelease on prerelease-only channels."""
     if package.preview and UPDATES.sendbox.STABLE.fullmatch(version):
-        return f"{version}-preview.1"
+        return f"{version}-{package.prerelease[0]}.1"
     return version
+
+
+def mock_npm_dependencies(package, release, digests):
+    """Pin mock dependencies to the main release's version without downloading its tarball."""
+    version = UPDATES.release_version(package, release)
+    return [
+        (dependency, version, mock_release(dependency.package, version)[0])
+        for dependency in package.dependencies
+    ]
+
+
+def setUpModule():
+    patcher = mock.patch.object(UPDATES, "npm_dependencies", side_effect=mock_npm_dependencies)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
+def mock_resources(package, version):
+    lines = []
+    for dependency in package.dependencies:
+        source = dependency.package
+        lines.extend([
+            f'  resource "{dependency.resource}" do',
+            f'    url "{source.release_url(version, source.asset_names(version)[0])}"',
+            f'    sha256 "{"a" * 64}"',
+            "  end",
+        ])
+    return lines
 
 
 def latest_response(package, release):
@@ -29,7 +61,7 @@ def latest_response(package, release):
 
 def mock_definition(package, version="1.2.3"):
     version = mock_version(package, version)
-    lines = ['class MockPackage', f'  version "{version}"']
+    lines = ['class MockPackage'] + ([] if package.scanned_version else [f'  version "{version}"'])
     if package.single_dmg:
         lines.extend([
             f'  sha256 "{"a" * 64}"',
@@ -38,13 +70,32 @@ def mock_definition(package, version="1.2.3"):
     else:
         url_version = "#{version}" if package.name == "sendbox" or package.path.startswith("Casks/") else version
         for name in package.asset_names(url_version):
+            indent = "  " if package.scanned_version else "    "
             fields = [
-                f'    url "{package.release_url(url_version, name)}"',
-                f'    sha256 "{"a" * 64}"',
+                f'{indent}url "{package.release_url(url_version, name)}"',
+                f'{indent}sha256 "{"a" * 64}"',
             ]
             lines.extend([fields[1], "", fields[0]] if package.path.startswith("Casks/") else fields)
+    lines.extend(mock_resources(package, version))
     lines.extend(['  # Mock non-release logic must remain byte-identical.', '  skip_clean "libexec"', "end"])
     return "\n".join(lines) + "\n"
+
+
+def definition_digests(package, text):
+    """Read the pinned digests a definition records, keyed like `release_digests`."""
+    current = UPDATES.current_version(package, text)
+    digests = {}
+    for name in package.asset_names(current):
+        if package.name == "sendbox":
+            target = name.removeprefix(f"sendbox-{current}-").removesuffix(".tar.gz")
+            digests[name] = UPDATES.sendbox.formula_fields(text)[1][target]
+        else:
+            digests[name] = UPDATES.definition_pattern(package, current, name).search(text).group("digest")
+    for dependency in package.dependencies:
+        match = UPDATES.resource_pattern(dependency).search(text)
+        name = dependency.package.asset_names(match["version"])[0]
+        digests[f"{dependency.resource}/{name}"] = match["digest"]
+    return digests
 
 
 def mock_release(package, version="9.8.7"):
@@ -55,7 +106,7 @@ def mock_release(package, version="9.8.7"):
     }
     if package.manifest:
         manifest = "".join(
-            f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+            f"{hashlib.new(package.checksum, data).hexdigest()}  {name}\n"
             for name, data in contents.items()
         ).encode()
         for name in package.checksum_names(version):
@@ -80,6 +131,9 @@ def mock_release(package, version="9.8.7"):
             for name, data in contents.items()
         ],
     }
+    for dependency in package.dependencies:
+        for name, data in mock_release(dependency.package, version)[1].items():
+            contents[f"{dependency.resource}/{name}"] = data
     return release, contents
 
 
@@ -129,15 +183,10 @@ class ReleaseUpdateTests(unittest.TestCase):
                 self.assertEqual(version, mock_version(package, "9.8.7"))
                 self.assertNotEqual(original, updated)
                 self.assertEqual(UPDATES.current_version(package, updated), version)
-                old_digests = {}
-                for name in package.asset_names(current):
-                    if package.name == "sendbox":
-                        target = name.removeprefix(f"sendbox-{current}-").removesuffix(".tar.gz")
-                        old_digests[name] = UPDATES.sendbox.formula_fields(original)[1][target]
-                    else:
-                        pattern = UPDATES.definition_pattern(package, current, name)
-                        old_digests[name] = pattern.search(original).group("digest")
-                restored = UPDATES.update_text(package, updated, current, old_digests)
+                for dependency in package.dependencies:
+                    source = dependency.package
+                    self.assertIn(source.release_url(version, source.asset_names(version)[0]), updated)
+                restored = UPDATES.update_text(package, updated, current, definition_digests(package, original))
                 self.assertEqual(restored, original)
 
     def test_same_or_older_releases_do_not_update(self):
@@ -237,8 +286,12 @@ class ReleaseUpdateTests(unittest.TestCase):
         def download(*arguments, **kwargs):
             self.assertEqual(arguments[:4], ("gh", "release", "download", release["tag_name"]))
             name = arguments[arguments.index("--pattern") + 1]
+            repository = arguments[arguments.index("--repo") + 1]
+            resources = {
+                dependency.package.repository: f"{dependency.resource}/" for dependency in package.dependencies
+            }
             output = Path(arguments[arguments.index("--output") + 1])
-            output.write_bytes(contents[name])
+            output.write_bytes(contents[resources.get(repository, "") + name])
 
         with mock.patch.object(UPDATES, "run", side_effect=download), \
                 mock.patch.object(UPDATES.sendbox, "verify_attestation") as attestation:
@@ -389,6 +442,145 @@ class ReleaseUpdateTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "non-hosted"):
             UPDATES.main(["--merge-run", "123", "--dry-run"])
         merge.assert_not_called()
+
+
+def mock_tarball(manifest):
+    data = json.dumps(manifest).encode()
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode="w:gz") as archive:
+        member = tarfile.TarInfo("package/package.json")
+        member.size = len(data)
+        archive.addfile(member, io.BytesIO(data))
+    return stream.getvalue()
+
+
+class MoguriPackageTests(unittest.TestCase):
+    def setUp(self):
+        self.package = UPDATES.PACKAGES["moguri-tui"]
+        self.dependency = self.package.dependencies[0]
+        self.sdk_version = "1.0.0-beta.4"
+        self.release, self.contents = mock_release(self.package)
+        self.version = UPDATES.release_version(self.package, self.release)
+        self.name = self.package.asset_names(self.version)[0]
+        self.manifest = {
+            "name": "@moguri-dev/tui", "version": self.version,
+            "dependencies": {"@moguri-dev/sdk": self.sdk_version, "react": "19.3.1"},
+        }
+        self.sdk_release, _ = mock_release(self.dependency.package, self.sdk_version)
+        self.api_paths = []
+        for patcher in (
+            mock.patch.object(UPDATES, "npm_dependencies", REAL_NPM_DEPENDENCIES),
+            mock.patch.object(UPDATES, "run", side_effect=self.download),
+            mock.patch.object(UPDATES.sendbox, "api", side_effect=self.api),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.publish(mock_tarball(self.manifest))
+
+    def publish(self, tarball):
+        self.contents[self.name] = tarball
+        asset = next(asset for asset in self.release["assets"] if asset["name"] == self.name)
+        asset["digest"] = f"sha256:{hashlib.sha256(tarball).hexdigest()}"
+
+    def download(self, *arguments, **kwargs):
+        self.assertEqual(arguments[:4], ("gh", "release", "download", self.release["tag_name"]))
+        self.assertEqual(arguments[arguments.index("--repo") + 1], self.package.repository)
+        Path(arguments[arguments.index("--output") + 1]).write_bytes(
+            self.contents[arguments[arguments.index("--pattern") + 1]],
+        )
+
+    def api(self, path):
+        self.api_paths.append(path)
+        return self.sdk_release
+
+    def test_prerelease_channel_orders_alpha_beta_and_rc(self):
+        cask = UPDATES.PACKAGES["moguri"]
+        versions = ["0.32.0-alpha.9", "0.32.0-alpha.10", "0.32.0-beta.3", "0.32.0-rc.1", "0.33.0-alpha.1"]
+        releases = [mock_release(cask, version)[0] for version in reversed(versions)]
+        self.assertEqual(sorted(versions, key=cask.parse_version), versions)
+        with mock.patch.object(UPDATES.sendbox, "api", return_value=releases):
+            self.assertEqual(UPDATES.release_version(cask, UPDATES.latest_release(cask)), "0.33.0-alpha.1")
+        release = releases[0]
+        for change in (
+            {"prerelease": False}, {"tag_name": "v0.32.0"}, {"tag_name": "v0.32.0-preview.1"},
+            {"tag_name": "v0.32.0-alpha.0"}, {"tag_name": "v0.32.0-gamma.1"},
+            {"tag_name": "moguri-v0.32.0-alpha.1"},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                UPDATES.release_version(cask, release | change)
+
+    def test_formula_follows_the_sdk_version_its_tarball_pins(self):
+        original = mock_definition(self.package)
+        version, updated = UPDATES.prepare_update(self.package, original, self.release)
+        source = self.dependency.package
+        self.assertEqual(version, self.version)
+        self.assertEqual(self.api_paths, [f"repos/{source.repository}/releases/tags/v{self.sdk_version}"])
+        self.assertIn(f'  url "{self.package.release_url(version, self.name)}"', updated)
+        self.assertIn(f'    url "{source.release_url(self.sdk_version, f"moguri-dev-sdk-{self.sdk_version}.tgz")}"', updated)
+        self.assertNotIn("version ", updated.replace('resource "', ""))
+        self.assertEqual(
+            definition_digests(self.package, updated),
+            {name: digest for name, digest in UPDATES.release_digests(self.package, self.release).items()
+             if not name.endswith("SHA512SUMS")},
+        )
+
+    def test_rejects_unpinned_mismatched_or_altered_npm_tarballs(self):
+        original = mock_definition(self.package)
+        cases = [
+            {**self.manifest, "dependencies": {"@moguri-dev/sdk": f"^{self.sdk_version}"}},
+            {**self.manifest, "dependencies": {"@moguri-dev/sdk": "latest"}},
+            {**self.manifest, "dependencies": {}},
+            {**self.manifest, "version": "9.9.9-alpha.1"},
+        ]
+        for manifest in cases:
+            with self.subTest(manifest=manifest), self.assertRaises(ValueError):
+                self.publish(mock_tarball(manifest))
+                UPDATES.prepare_update(self.package, original, self.release)
+        self.publish(mock_tarball(self.manifest))
+        self.contents[self.name] = b"mock altered tarball"
+        with self.assertRaisesRegex(ValueError, "digest"):
+            UPDATES.prepare_update(self.package, original, self.release)
+
+    def test_rejects_unpublished_or_noncanonical_sdk_releases(self):
+        original = mock_definition(self.package)
+        noncanonical = copy.deepcopy(self.sdk_release)
+        noncanonical["assets"][0]["browser_download_url"] = "https://example.invalid/mock-sdk.tgz"
+        for release in (
+            self.sdk_release | {"draft": True}, self.sdk_release | {"prerelease": False},
+            self.sdk_release | {"tag_name": "v9.9.9-beta.1"}, noncanonical,
+            self.sdk_release | {"assets": self.sdk_release["assets"][1:]},
+        ):
+            with self.subTest(release=release), self.assertRaises(ValueError):
+                self.sdk_release = release
+                UPDATES.prepare_update(self.package, original, self.release)
+
+    def test_requires_one_resource_and_no_redundant_version_line(self):
+        original = mock_definition(self.package)
+        block = "\n".join(mock_resources(self.package, UPDATES.current_version(self.package, original))) + "\n"
+        self.assertIn(block, original)
+        for text in (original.replace(block, ""), original.replace(block, block * 2)):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "resource"):
+                UPDATES.prepare_update(self.package, text, self.release)
+        with self.assertRaisesRegex(ValueError, "no version line"):
+            UPDATES.current_version(self.package, original.replace("class MockPackage\n", 'class MockPackage\n  version "1.2.3"\n'))
+
+    def test_sha512_manifests_reject_sha256_entries(self):
+        digest = hashlib.sha256(b"mock").hexdigest()
+        self.assertEqual(UPDATES.published_checksums(f"{digest}  mock.tgz\n"), {"mock.tgz": digest})
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            UPDATES.published_checksums(f"{digest}  mock.tgz\n", algorithm="sha512")
+
+
+class DefinitionLayoutTests(unittest.TestCase):
+    def test_tap_definitions_keep_the_layout_the_updater_rewrites(self):
+        for package in UPDATES.PACKAGES.values():
+            path = UPDATES.ROOT / package.path
+            if not path.is_file():
+                continue
+            with self.subTest(package=package.name):
+                text = path.read_text()
+                version = UPDATES.current_version(package, text)
+                self.assertEqual(UPDATES.update_text(package, text, version, definition_digests(package, text)), text)
 
 
 class CachePreparationTests(unittest.TestCase):

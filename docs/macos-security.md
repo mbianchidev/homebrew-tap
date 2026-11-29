@@ -2,8 +2,8 @@
 
 [Documentation](README.md)
 
-KillSwitch, Porto, Denote, Shipwatch and Stainless are not Developer ID signed or
-notarized by Apple. Homebrew checks each download against its published checksum
+KillSwitch, Porto, Denote, Shipwatch, Stainless and Moguri are not Developer ID
+signed or notarized by Apple. Homebrew checks each download against its published checksum
 and keeps the macOS quarantine flag, so the first launch is blocked with a warning
 such as "Apple could not verify the app is free of malware".
 
@@ -30,7 +30,8 @@ macOS saves the app as an exception, so later launches work normally. A Homebrew
 upgrade installs a new quarantined copy; repeat these steps if macOS blocks the
 new version.
 
-KillSwitch's `killswitchctl` command runs the same executable as the app.
+KillSwitch's `killswitchctl` command runs the same executable as the app, and
+the cask's `moguri` command runs the Node.js runtime inside Moguri.app.
 Approve the app first; if macOS still blocks the command, approve it the same
 way from **Privacy & Security**.
 
@@ -50,6 +51,7 @@ app, and skips macOS's first-launch malware check for it.
 | Denote | `xattr -d -r com.apple.quarantine "/Applications/Denote.app"` |
 | Shipwatch | `xattr -d -r com.apple.quarantine "/Applications/Shipwatch.app"` |
 | Stainless | `xattr -d -r com.apple.quarantine "/Applications/Stainless.app"` |
+| Moguri | `xattr -d -r com.apple.quarantine "/Applications/Moguri.app"` |
 
 If you installed with `--appdir`, replace `/Applications` with that folder.
 The cask caveats, shown after installation and by
