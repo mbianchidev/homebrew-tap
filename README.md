@@ -33,8 +33,10 @@ Check each package guide for supported platforms and any separate runtime setup.
 | [Denote](docs/denote.md) | Native desktop notebook | `brew install --cask mbianchidev/tap/denote` |
 | [Shipwatch](docs/shipwatch.md) | Menu bar app for GitHub releases, Actions and open work | `brew install --cask mbianchidev/tap/shipwatch` |
 | [Stainless](docs/stainless.md) | Preview Chromium-based browser without Google's built-in services | `brew install --cask mbianchidev/tap/stainless` |
+| [Moguri](docs/moguri.md) | Prerelease local-first AI coding workspace app with its `moguri` command | `brew install --cask mbianchidev/tap/moguri` |
+| [Moguri TUI](docs/moguri-tui.md) | Prerelease Moguri terminal UI and CLI without the desktop app | `brew install mbianchidev/tap/moguri-tui` |
 
-KillSwitch, Porto, Denote, Shipwatch and Stainless are not notarized, so macOS
+KillSwitch, Porto, Denote, Shipwatch, Stainless and Moguri are not notarized, so macOS
 blocks their first launch. Follow the [first launch steps](docs/macos-security.md):
 click **Open Anyway** in System Settings, or run the one-line `xattr` command each
 cask prints after installation. The casks themselves preserve quarantine.
