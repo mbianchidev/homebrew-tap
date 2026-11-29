@@ -27,6 +27,9 @@ class MoguriTui < Formula
   depends_on :macos
   depends_on "node"
 
+  # Prebuilt npm dylibs, such as OpenTUI's, lack header space for absolute dylib IDs.
+  preserve_rpath
+
   # GitHub Packages serves @moguri-dev/sdk only with a token, so install the exact
   # SDK tarball this release pins from the SDK's public GitHub release instead.
   resource "moguri-sdk" do
