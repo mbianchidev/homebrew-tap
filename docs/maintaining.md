@@ -164,7 +164,8 @@ that accepts only published `stainless-preview-v` prereleases, because
 `:github_latest` skips prereleases.
 
 Moguri publishes GitHub prereleases besides stable releases and is listed as
-`all` in the same allowlist. The Moguri cask and Moguri TUI formula livechecks
+`any` in the same allowlist, so both pass the audit (`all` rejects stable
+releases). The Moguri cask and Moguri TUI formula livechecks
 accept published stable `vX.Y.Z` releases and `vX.Y.Z-alpha.N`, `-beta.N` and
 `-rc.N` prereleases, each only when GitHub's prerelease flag matches its tag.
 

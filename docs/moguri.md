@@ -28,7 +28,8 @@ Install only one of them. Homebrew cannot declare a conflict between a cask and
 a formula: with the formula installed, the cask warns and skips its `moguri`
 link; with the cask installed, the formula installs but cannot link `moguri`.
 
-Moguri is a prerelease. Read the upstream
+Moguri ships stable releases and alpha, beta and release-candidate
+prereleases; the cask follows both. Read the upstream
 [installation guide](https://github.com/moguri-dev/moguri/blob/main/docs/installation.md)
 and [setup guide](https://github.com/moguri-dev/moguri/blob/main/docs/setup.md)
 for first use: sign in to a model provider or configure a local model, then add
