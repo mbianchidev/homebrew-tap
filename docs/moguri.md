@@ -4,8 +4,8 @@
 
 [Moguri](https://moguri.synctune.it/) is a local-first AI coding workspace. Its
 desktop app, terminal UI and `moguri` command share one local service and the
-same sessions. Upstream publishes only alpha, beta and release-candidate
-prereleases. The cask installs the newest checksummed
+same sessions. Upstream publishes stable releases and alpha, beta and
+release-candidate prereleases. The cask installs the newest checksummed
 `Moguri-<version>-macos-arm64.dmg` on Apple silicon Macs running macOS 13
 Ventura or newer, the app's minimum. Intel and Linux builds are not published.
 

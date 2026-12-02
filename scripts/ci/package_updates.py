@@ -78,9 +78,11 @@ class Package:
     # One DMG with a top-level cask checksum; without a manifest, a bare-digest `.sha256`.
     single_dmg: bool = False
     tag_prefix: str = "v"
-    # Prerelease-only projects publish `X.Y.Z-<label>.N` GitHub prereleases instead of stable releases.
+    # Preview projects publish `X.Y.Z-<label>.N` GitHub prereleases; see `stable` for mixed channels.
     # Labels are listed from lowest to highest precedence.
     prerelease: tuple[str, ...] = ()
+    # Preview channels that also publish stable `X.Y.Z` releases, which outrank their own prereleases.
+    stable: bool = False
     # Algorithm of the published checksum manifest; GitHub asset digests are always SHA-256.
     checksum: str = "sha256"
     # npm formulae take their version from the literal URL, which Homebrew scans, and install exact
@@ -97,12 +99,19 @@ class Package:
 
     @property
     def channel(self):
+        if self.preview and self.stable:
+            return "stable or preview"
         return "preview" if self.preview else "stable"
 
     @property
     def tag_format(self):
+        if not self.preview:
+            return self.tag("X.Y.Z")
         labels = self.prerelease[0] if len(self.prerelease) == 1 else f"({'|'.join(self.prerelease)})"
-        return self.tag(f"X.Y.Z-{labels}.N" if self.preview else "X.Y.Z")
+        return self.tag(f"X.Y.Z[-{labels}.N]" if self.stable else f"X.Y.Z-{labels}.N")
+
+    def is_prerelease(self, version):
+        return self.preview and not (self.stable and sendbox.STABLE.fullmatch(version))
 
     def tag(self, version):
         return f"{self.tag_prefix}{version}"
@@ -121,6 +130,8 @@ class Package:
     def parse_version(self, version):
         if not self.preview:
             return sendbox.stable_version(version)
+        if self.stable and isinstance(version, str) and sendbox.STABLE.fullmatch(version):
+            return (*sendbox.stable_version(version), len(self.prerelease), 0)
         return self.parse_prerelease(version)
 
     def asset_names(self, version):
@@ -174,16 +185,16 @@ PACKAGES = {
     "moguri": Package(
         "moguri", "Casks/moguri.rb", "moguri-dev/moguri",
         ("Moguri-{version}-macos-arm64.dmg",), "SHA256SUMS",
-        single_dmg=True, prerelease=MOGURI_PRERELEASES,
+        single_dmg=True, prerelease=MOGURI_PRERELEASES, stable=True,
     ),
     "moguri-tui": Package(
         "moguri-tui", "Formula/moguri-tui.rb", "moguri-dev/moguri-tui",
         ("moguri-dev-tui-{version}.tgz",), "SHA512SUMS",
-        prerelease=MOGURI_PRERELEASES, checksum="sha512",
+        prerelease=MOGURI_PRERELEASES, stable=True, checksum="sha512",
         dependencies=(Dependency("moguri-sdk", "@moguri-dev/sdk", Package(
             "moguri-sdk", "Formula/moguri-tui.rb", "moguri-dev/moguri-sdk",
             ("moguri-dev-sdk-{version}.tgz",), "SHA512SUMS",
-            prerelease=MOGURI_PRERELEASES, checksum="sha512",
+            prerelease=MOGURI_PRERELEASES, stable=True, checksum="sha512",
         )),),
     ),
 }
@@ -208,13 +219,13 @@ def release_version(package, release):
     if not isinstance(release, dict):
         raise ValueError("Expected GitHub release metadata.")
     tag = release.get("tag_name")
-    if (
-        not isinstance(tag, str) or not tag.startswith(package.tag_prefix)
-        or release.get("draft") is not False or release.get("prerelease") is not package.preview
-    ):
-        raise ValueError(f"Expected a published {package.channel} {package.tag_format} release.")
+    error = ValueError(f"Expected a published {package.channel} {package.tag_format} release.")
+    if not isinstance(tag, str) or not tag.startswith(package.tag_prefix) or release.get("draft") is not False:
+        raise error
     version = tag.removeprefix(package.tag_prefix)
     package.parse_version(version)
+    if release.get("prerelease") is not package.is_prerelease(version):
+        raise error
     return version
 
 

@@ -98,8 +98,8 @@ def definition_digests(package, text):
     return digests
 
 
-def mock_release(package, version="9.8.7"):
-    version = mock_version(package, version)
+def mock_release(package, version="9.8.7", exact=False):
+    version = version if exact else mock_version(package, version)
     contents = {
         name: f"mock artifact {name}\n".encode()
         for name in package.asset_names(version)
@@ -121,7 +121,7 @@ def mock_release(package, version="9.8.7"):
     release = {
         "tag_name": package.tag(version),
         "draft": False,
-        "prerelease": package.preview,
+        "prerelease": package.is_prerelease(version),
         "assets": [
             {
                 "name": name,
@@ -504,10 +504,29 @@ class MoguriPackageTests(unittest.TestCase):
         for change in (
             {"prerelease": False}, {"tag_name": "v0.32.0"}, {"tag_name": "v0.32.0-preview.1"},
             {"tag_name": "v0.32.0-alpha.0"}, {"tag_name": "v0.32.0-gamma.1"},
-            {"tag_name": "moguri-v0.32.0-alpha.1"},
+            {"tag_name": "moguri-v0.32.0-alpha.1"}, {"tag_name": "v0.32.0", "prerelease": None},
         ):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 UPDATES.release_version(cask, release | change)
+
+    def test_mixed_channel_takes_stable_releases_above_their_prereleases(self):
+        for package in (UPDATES.PACKAGES["moguri"], self.package, self.dependency.package):
+            with self.subTest(package=package.name):
+                versions = ["0.32.0-alpha.13", "0.32.0-rc.2", "0.32.0", "0.32.1-alpha.1", "0.32.1"]
+                self.assertEqual(sorted(versions, key=package.parse_version), versions)
+        cask = UPDATES.PACKAGES["moguri"]
+        prerelease = mock_release(cask, "0.32.0-alpha.13")[0]
+        stable = mock_release(cask, "0.32.0", exact=True)[0]
+        self.assertIs(stable["prerelease"], False)
+        self.assertEqual(UPDATES.release_version(cask, stable), "0.32.0")
+        with mock.patch.object(UPDATES.sendbox, "api", return_value=[stable, prerelease]):
+            self.assertIs(UPDATES.latest_release(cask), stable)
+        for change in ({"prerelease": True}, {"draft": True}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                UPDATES.release_version(cask, stable | change)
+        self.assertEqual(self.dependency.check_version("0.32.0"), "0.32.0")
+        original = mock_definition(cask, "0.32.0-alpha.13")
+        self.assertEqual(UPDATES.prepare_update(cask, original, stable)[0], "0.32.0")
 
     def test_formula_follows_the_sdk_version_its_tarball_pins(self):
         original = mock_definition(self.package)

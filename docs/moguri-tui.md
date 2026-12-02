@@ -4,8 +4,8 @@
 
 [Moguri TUI](https://github.com/moguri-dev/moguri-tui) is the terminal UI and
 `moguri` command-line interface of [Moguri](https://moguri.synctune.it/), for
-terminal-only use without the desktop app. Upstream publishes only alpha, beta
-and release-candidate prereleases for macOS on Apple silicon, so the formula
+terminal-only use without the desktop app. Upstream publishes stable releases and
+alpha, beta and release-candidate prereleases for macOS on Apple silicon, so the formula
 supports Apple silicon Macs only.
 
 For the desktop app, which also bundles this command, use the
