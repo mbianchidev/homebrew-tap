@@ -47,8 +47,8 @@ cask "moguri" do
       not start Moguri or change its state. Guide:
         https://github.com/mbianchidev/homebrew-tap/blob/main/docs/macos-security.md
 
-      Moguri is a prerelease. Its built-in updater recognizes this
-      Homebrew install, reports new releases and leaves the app alone.
+      Moguri's built-in updater recognizes this Homebrew install,
+      reports new releases and leaves the app alone.
       Quit Moguri, then update with Homebrew:
         brew upgrade --cask mbianchidev/tap/moguri
 

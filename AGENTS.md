@@ -117,8 +117,10 @@ Every package, formula or cask, needs all of the following in one PR:
 - `livecheck` with `strategy :github_latest`, `depends_on macos:`, and a `zap`
   only for app data paths the upstream docs name. Prerelease-only projects
   instead use a `:github_releases` livecheck limited to their prerelease tags
-  and an entry in `audit_exceptions/github_prerelease_allowlist.json` (see
-  `Casks/stainless.rb`).
+  and an entry in `audit_exceptions/github_prerelease_allowlist.json` set to
+  `all` (see `Casks/stainless.rb`). Projects shipping both stable releases and
+  prereleases use `any` instead, since `all` fails the audit on stable releases
+  (see `Casks/moguri.rb`).
 - `auto_updates true` only for apps with a working built-in updater, with a
   caveat recommending `brew upgrade --cask --greedy mbianchidev/tap/<token>`.
 - Apps that are not Developer ID signed and notarized keep quarantine, and
