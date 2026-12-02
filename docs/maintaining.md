@@ -163,9 +163,10 @@ other audit check stays enabled. Its livecheck reads GitHub releases with a bloc
 that accepts only published `stainless-preview-v` prereleases, because
 `:github_latest` skips prereleases.
 
-Moguri also publishes only GitHub prereleases and is listed as `all` in the same
-allowlist. The Moguri cask and Moguri TUI formula livechecks accept only
-published `vX.Y.Z-alpha.N`, `-beta.N` and `-rc.N` prereleases.
+Moguri publishes GitHub prereleases besides stable releases and is listed as
+`all` in the same allowlist. The Moguri cask and Moguri TUI formula livechecks
+accept published stable `vX.Y.Z` releases and `vX.Y.Z-alpha.N`, `-beta.N` and
+`-rc.N` prereleases, each only when GitHub's prerelease flag matches its tag.
 
 The Moguri cask and the Moguri TUI formula both install a `moguri` command.
 Homebrew 7 accepts only casks in a cask's `conflicts_with` and ignores casks in a
@@ -224,14 +225,16 @@ duplicate entries within a manifest or conflicting shared digests fail.
 Both architecture-specific DMGs must be present and verified before a cask
 update is published.
 
-Packages registered with `prerelease` labels follow a prerelease-only channel
-instead of stable `vX.Y.Z` releases. Stainless publishes only
-`stainless-preview-vX.Y.Z-preview.N` GitHub prereleases, and Moguri and Moguri
-TUI only `vX.Y.Z-alpha.N`, `-beta.N` and `-rc.N` ones, ordered alpha before
-beta before rc. GitHub's latest release excludes prereleases, so the updater
-takes the highest published prerelease among the repository's 100 most recent
-releases. Drafts are ignored; a release under that tag prefix that is not a
-prerelease, or that uses another version format, fails explicitly. The same
+Packages registered with `prerelease` labels follow a preview channel.
+Stainless publishes only `stainless-preview-vX.Y.Z-preview.N` GitHub
+prereleases. Moguri, Moguri TUI and its SDK resource are also registered with
+`stable=True`: they publish `vX.Y.Z-alpha.N`, `-beta.N` and `-rc.N` prereleases
+as well as stable `vX.Y.Z` releases, ordered alpha before beta before rc before
+the stable `X.Y.Z`. GitHub's latest release excludes prereleases, so the updater
+takes the highest published version among the repository's 100 most recent
+releases. Drafts are ignored; a release under that tag prefix whose prerelease
+flag disagrees with its tag, or that uses another version format, fails
+explicitly. The same
 digest and checksum verification, batching, CI and merge rules apply. When one
 of these projects publishes stable releases, change its registry entry,
 livecheck and audit exception in one PR.

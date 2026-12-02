@@ -7,16 +7,16 @@ class MoguriTui < Formula
   sha256 "372832d47e5b238a86f7b1c95984f6dce021b311fedc0ffaa73acc6a0ebd18fc"
   license "MIT"
 
-  # Moguri publishes only GitHub prereleases, which the default strategies skip.
+  # Moguri publishes GitHub prereleases besides stable releases, and the default strategies skip prereleases.
   livecheck do
     url :stable
-    regex(/^v(\d+(?:\.\d+)+-(?:alpha|beta|rc)\.\d+)$/i)
+    regex(/^v(\d+(?:\.\d+)+(-(?:alpha|beta|rc)\.\d+)?)$/i)
     strategy :github_releases do |json, regex|
       json.map do |release|
-        next if release["draft"] || !release["prerelease"]
+        next if release["draft"]
 
         match = release["tag_name"]&.match(regex)
-        next if match.blank?
+        next if match.blank? || release["prerelease"] != match[2].present?
 
         match[1]
       end
