@@ -1,6 +1,6 @@
 cask "moguri" do
-  version "0.32.2"
-  sha256 "fdf8f981b2228143dd2fdceeb3f814894df4caa253f4a0fbeaaed2624ef118c5"
+  version "0.32.3"
+  sha256 "7b1a05a35a38fdc6fd41834286cf827dd33a20ff9a38ce4e4810061ca67c7b23"
 
   url "https://github.com/moguri-dev/moguri/releases/download/v#{version}/Moguri-#{version}-macos-arm64.dmg"
   name "Moguri"
