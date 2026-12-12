@@ -1,6 +1,6 @@
 cask "killswitch" do
-  version "1.1.47"
-  sha256 "d04c5d887a3d7226a7dc2bb2805db04d30e89781f6b0b5260c6aed920c11e81f"
+  version "1.1.48"
+  sha256 "406965de636c404f31cf46626bab40d9f329d2789ae8dd7411c708584526bb25"
 
   url "https://github.com/mbianchidev/kill-switch/releases/download/v#{version}/KillSwitch.dmg"
   name "KillSwitch"
