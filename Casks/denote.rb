@@ -1,13 +1,13 @@
 cask "denote" do
-  version "1.1.3"
+  version "1.1.4"
 
   on_arm do
-    sha256 "f11f1775aca65e999ba1602fe1e535c47454fbdc5cc5a89a7bafb945aa129b40"
+    sha256 "0208abf65098e9ea51053efe73003da8d83b03a107e196d7e43f863b73a2d781"
 
     url "https://github.com/denote-io/denote/releases/download/v#{version}/Denote_#{version}_aarch64.dmg"
   end
   on_intel do
-    sha256 "c9a7a79fc9e1b84a7064254d2160485f797680bb26d0d8d1292cefc1bc8ab730"
+    sha256 "bb6f63a699375ffe495569e31b0e0a71ef8fbfc49990a158349a4cfed13bdf4c"
 
     url "https://github.com/denote-io/denote/releases/download/v#{version}/Denote_#{version}_x64.dmg"
   end
