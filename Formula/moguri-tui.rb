@@ -3,8 +3,8 @@ class MoguriTui < Formula
 
   desc "Terminal UI and command-line interface for the Moguri AI harness"
   homepage "https://moguri.synctune.it/"
-  url "https://github.com/moguri-dev/moguri-tui/releases/download/v0.32.7/moguri-dev-tui-0.32.7.tgz"
-  sha256 "03dfa4ff70bc1dfa70ee1aa0d087bcafdc79d17b4aad5c7a827183e1abd2c048"
+  url "https://github.com/moguri-dev/moguri-tui/releases/download/v0.32.8/moguri-dev-tui-0.32.8.tgz"
+  sha256 "834647bcdf173e12e41d3d3588e9ce8c8bc733136918f791a8e0148a54f1f1a5"
   license "MIT"
 
   # Moguri publishes GitHub prereleases besides stable releases, and the default strategies skip prereleases.
