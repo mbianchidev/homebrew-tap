@@ -1,6 +1,6 @@
 cask "stainless" do
-  version "0.1.0-preview.11"
-  sha256 "1278febdbde07247f6478a07962d0a08fef16dcb4710433d0968657007f38d54"
+  version "0.1.0-preview.12"
+  sha256 "670a2a7022278f5c82777e915dcb37a00c002658c69e4da35924872c94a68b6c"
 
   url "https://github.com/stainless-browser/stainless/releases/download/stainless-preview-v#{version}/Stainless-#{version}-macos-arm64.dmg"
   name "Stainless"
