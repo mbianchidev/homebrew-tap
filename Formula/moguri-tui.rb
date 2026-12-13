@@ -3,8 +3,8 @@ class MoguriTui < Formula
 
   desc "Terminal UI and command-line interface for the Moguri AI harness"
   homepage "https://moguri.synctune.it/"
-  url "https://github.com/moguri-dev/moguri-tui/releases/download/v0.32.6/moguri-dev-tui-0.32.6.tgz"
-  sha256 "708b3e512079eec460c99b82a6a487ac8501fb31bc4012f5d1f67ba522b8d4f0"
+  url "https://github.com/moguri-dev/moguri-tui/releases/download/v0.32.7/moguri-dev-tui-0.32.7.tgz"
+  sha256 "03dfa4ff70bc1dfa70ee1aa0d087bcafdc79d17b4aad5c7a827183e1abd2c048"
   license "MIT"
 
   # Moguri publishes GitHub prereleases besides stable releases, and the default strategies skip prereleases.
@@ -33,8 +33,8 @@ class MoguriTui < Formula
   # GitHub Packages serves @moguri-dev/sdk only with a token, so install the exact
   # SDK tarball this release pins from the SDK's public GitHub release instead.
   resource "moguri-sdk" do
-    url "https://github.com/moguri-dev/moguri-sdk/releases/download/v0.32.12/moguri-dev-sdk-0.32.12.tgz"
-    sha256 "5133a5081dba5df61ffc95179c62efc2a45e6889d8c9c3ac953322496d370a1c"
+    url "https://github.com/moguri-dev/moguri-sdk/releases/download/v0.32.14/moguri-dev-sdk-0.32.14.tgz"
+    sha256 "0851ec993c6a64b2c5bb33897ece8b71a1a7eabb93032445873eb10f1138ea15"
   end
 
   def install
