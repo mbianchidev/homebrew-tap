@@ -109,6 +109,34 @@ class KillSwitchCaskTest < Minitest::Test
     end
   end
 
+  def test_seeds_only_homebrew_api_data_into_the_disposable_cache
+    Dir.mktmpdir do |directory|
+      source = Pathname(directory)/"source"
+      index = source/"api/internal/packages.mock.jws.json"
+      index.dirname.mkpath
+      index.write("mock signed package index\n")
+      (source/"downloads").mkpath
+      (source/"downloads/mock.dmg").write("mock DMG bytes")
+      cache = Pathname(directory)/"cache"
+      cache.mkpath
+
+      assert KillSwitchCask.seed_api_data!(source, cache)
+      assert_equal index.read, (cache/"api/internal/packages.mock.jws.json").read
+      assert_equal index.mtime.to_i, (cache/"api/internal/packages.mock.jws.json").mtime.to_i
+      refute (cache/"downloads").exist?
+    end
+  end
+
+  def test_missing_homebrew_api_data_leaves_the_disposable_cache_empty
+    Dir.mktmpdir do |directory|
+      cache = Pathname(directory)/"cache"
+      cache.mkpath
+      _, errors = capture_io { refute KillSwitchCask.seed_api_data!(Pathname(directory)/"missing", cache) }
+      assert_match(/No Homebrew API data/, errors)
+      assert_empty cache.children
+    end
+  end
+
   def test_snapshot_detects_modified_and_removed_mock_preferences
     Dir.mktmpdir do |directory|
       root = Pathname(directory)
