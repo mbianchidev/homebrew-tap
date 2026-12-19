@@ -80,6 +80,19 @@ module KillSwitchCask
         .to_h { |path| [path, Digest::SHA256.file(path).hexdigest] }
   end
 
+  # An empty disposable cache makes every run download Homebrew's whole package index again,
+  # so one slow response fails the check. Homebrew still verifies the copied index's signature.
+  def self.seed_api_data!(source, cache)
+    api = Pathname(source)/"api"
+    unless api.directory?
+      warn "No Homebrew API data in #{source}; Homebrew will download it."
+      return false
+    end
+
+    FileUtils.cp_r(api, cache, preserve: true)
+    true
+  end
+
   def self.install_isolated!(file, root, expected)
     require "cask/installer"
 
@@ -185,6 +198,7 @@ module KillSwitchCask
         "HOMEBREW_GITHUB_API_TOKEN"   => nil,
       }
       %w[home config cache logs tmp].each { |path| (root/path).mkpath }
+      seed_api_data!(capture!("brew", "--cache"), root/"cache")
       # Trust only this cask, and only in the disposable Homebrew configuration.
       raise "Could not trust #{QUALIFIED_NAME} in the disposable Homebrew configuration." unless
         system(environment, "brew", "trust", "--cask", QUALIFIED_NAME)
