@@ -2,9 +2,9 @@
 
 [Documentation](README.md)
 
-KillSwitch, Porto, Denote, Shipwatch, Stainless and Moguri are not Developer ID
-signed or notarized by Apple. Homebrew checks each download against its published checksum
-and keeps the macOS quarantine flag, so the first launch is blocked with a warning
+KillSwitch, Porto, Denote, Shipwatch, Stainless, Fire Tools and Moguri are not
+Developer ID signed or notarized by Apple. Homebrew checks each download against
+its published checksum and keeps the macOS quarantine flag, so the first launch is blocked with a warning
 such as "Apple could not verify the app is free of malware".
 
 The tap does not remove quarantine for you. Removing it also skips the
@@ -51,6 +51,7 @@ app, and skips macOS's first-launch malware check for it.
 | Denote | `xattr -d -r com.apple.quarantine "/Applications/Denote.app"` |
 | Shipwatch | `xattr -d -r com.apple.quarantine "/Applications/Shipwatch.app"` |
 | Stainless | `xattr -d -r com.apple.quarantine "/Applications/Stainless.app"` |
+| Fire Tools | `xattr -d -r com.apple.quarantine "/Applications/Fire Tools.app"` |
 | Moguri | `xattr -d -r com.apple.quarantine "/Applications/Moguri.app"` |
 
 If you installed with `--appdir`, replace `/Applications` with that folder.

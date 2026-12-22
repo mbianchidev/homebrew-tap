@@ -71,10 +71,11 @@ Every package, formula or cask, needs all of the following in one PR:
    `scripts/ci/package_updates.py` with the repository, asset name templates and
    checksum manifest (or `single_dmg=True`), plus `tag_prefix` for tags other
    than `vX.Y.Z`, `prerelease=(<labels>)` for prerelease-only projects, and
-   `checksum="sha512"` for SHA-512 manifests. npm formulae whose dependencies
-   are not on the public npm registry list them as `dependencies`, which the
-   updater reads from the tarball's exact `package.json` pins (see
-   `Formula/moguri-tui.rb`). Add mock-data cases in
+   `checksum="sha512"` for SHA-512 manifests, with `electron_manifest=True` when
+   that manifest is electron-builder's `latest-mac.yml`. npm
+   formulae whose dependencies are not on the public npm registry list them as
+   `dependencies`, which the updater reads from the tarball's exact
+   `package.json` pins (see `Formula/moguri-tui.rb`). Add mock-data cases in
    `tests/test_package_updates.py`. The updater rewrites definitions with exact
    patterns, so keep the layouts below; a test checks every definition in the
    tap still matches them.

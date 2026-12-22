@@ -85,6 +85,8 @@ class Package:
     stable: bool = False
     # Algorithm of the published checksum manifest; GitHub asset digests are always SHA-256.
     checksum: str = "sha256"
+    # The manifest is electron-builder's `latest-mac.yml`, which lists base64 SHA-512 digests.
+    electron_manifest: bool = False
     # npm formulae take their version from the literal URL, which Homebrew scans, and install exact
     # dependency resources pinned by the main tarball.
     dependencies: tuple[Dependency, ...] = ()
@@ -181,6 +183,11 @@ PACKAGES = {
         "stainless", "Casks/stainless.rb", "stainless-browser/stainless",
         ("Stainless-{version}-macos-arm64.dmg",), "SHA256SUMS",
         single_dmg=True, tag_prefix="stainless-preview-v", prerelease=("preview",),
+    ),
+    "fire-tools": Package(
+        "fire-tools", "Casks/fire-tools.rb", "fire-tools-inc/app",
+        tuple(f"Fire.Tools-{{version}}-{arch}-mac.dmg" for arch in ("arm64", "x64")),
+        "latest-mac.yml", checksum="sha512", electron_manifest=True,
     ),
     "moguri": Package(
         "moguri", "Casks/moguri.rb", "moguri-dev/moguri",
@@ -438,6 +445,19 @@ def published_checksums(text, single_asset=None, algorithm="sha256"):
     return checksums
 
 
+def electron_checksums(text, version):
+    """Read the hex SHA-512 digests an electron-builder update manifest lists for one version."""
+    if re.findall(r"^version: (.+)$", text, re.MULTILINE) != [version]:
+        raise ValueError(f"Expected an electron-builder manifest for version {version}.")
+    entries = re.findall(r"^ *- url: (\S+)\n +sha512: ([A-Za-z0-9+/]{86}==)$", text, re.MULTILINE)
+    checksums = {name: base64.b64decode(digest, validate=True).hex() for name, digest in entries}
+    if not entries or len(entries) != len(re.findall(r"^ *- ", text, re.MULTILINE)):
+        raise ValueError("Invalid electron-builder manifest entry.")
+    if len(checksums) != len(entries):
+        raise ValueError("Duplicate electron-builder manifest entry.")
+    return checksums
+
+
 def verify_assets(package, version, digests):
     with tempfile.TemporaryDirectory(prefix="tap-release-verification-") as directory:
         root = Path(directory)
@@ -457,7 +477,11 @@ def verify_assets(package, version, digests):
         published = {}
         for name in package.checksum_names(version):
             single = package.asset_names(version)[0] if package.single_dmg and not package.manifest else None
-            checksums = published_checksums((root / name).read_text(), single, package.checksum)
+            text = (root / name).read_text()
+            checksums = (
+                electron_checksums(text, version) if package.electron_manifest
+                else published_checksums(text, single, package.checksum)
+            )
             if not package.manifest and set(checksums) != {name.removesuffix(".sha256")}:
                 raise ValueError(f"Unexpected published checksum names in {name}")
             if any(published[name] != checksums[name] for name in published.keys() & checksums.keys()):
