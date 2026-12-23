@@ -14,7 +14,7 @@ cask "fire-tools" do
 
   name "Fire Tools"
   desc "Local-first personal finance and early-retirement planner"
-  homepage "https://fire-tools-inc.synctune.it/"
+  homepage "https://fire-tools.synctune.it/"
 
   livecheck do
     url :url
