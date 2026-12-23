@@ -87,6 +87,9 @@ class Package:
     checksum: str = "sha256"
     # The manifest is electron-builder's `latest-mac.yml`, which lists base64 SHA-512 digests.
     electron_manifest: bool = False
+    # Preview channels that attach some assets after publishing a release. Until every registered
+    # asset is there, the previous complete release stays the latest one.
+    late_assets: bool = False
     # npm formulae take their version from the literal URL, which Homebrew scans, and install exact
     # dependency resources pinned by the main tarball.
     dependencies: tuple[Dependency, ...] = ()
@@ -140,9 +143,15 @@ class Package:
         return tuple(template.format(version=version) for template in self.templates)
 
     def checksum_names(self, version):
-        if isinstance(self.manifest, str):
-            return (self.manifest,)
-        return self.manifest or tuple(f"{name}.sha256" for name in self.asset_names(version))
+        manifests = (self.manifest,) if isinstance(self.manifest, str) else self.manifest
+        if manifests:
+            return tuple(manifest.format(version=version) for manifest in manifests)
+        return tuple(f"{name}.sha256" for name in self.asset_names(version))
+
+    def missing_assets(self, release):
+        published = {asset.get("name") for asset in release.get("assets") or []}
+        version = release_version(self, release)
+        return [name for name in self.asset_names(version) + self.checksum_names(version) if name not in published]
 
 
 # GitHub Packages serves Moguri's npm packages only with a token, so the TUI formula installs the
@@ -249,7 +258,15 @@ def latest_release(package):
     ]
     if not candidates:
         raise ValueError(f"{package.repository} has no published {package.tag_format} release.")
-    return max(candidates, key=lambda release: package.parse_version(release_version(package, release)))
+    candidates.sort(key=lambda release: package.parse_version(release_version(package, release)), reverse=True)
+    if not package.late_assets:
+        return candidates[0]
+    for release in candidates:
+        missing = package.missing_assets(release)
+        if not missing:
+            return release
+        print(f"::warning::{package.name} {release_version(package, release)} is not complete yet; missing {', '.join(missing)}.")
+    raise ValueError(f"{package.repository} has no release with every registered asset.")
 
 
 def npm_manifest(path):

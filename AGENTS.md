@@ -71,7 +71,8 @@ Every package, formula or cask, needs all of the following in one PR:
    `scripts/ci/package_updates.py` with the repository, asset name templates and
    checksum manifest (or `single_dmg=True`), plus `tag_prefix` for tags other
    than `vX.Y.Z`, `prerelease=(<labels>)` for prerelease-only projects, and
-   `checksum="sha512"` for SHA-512 manifests, with `electron_manifest=True` when
+   `late_assets=True` for preview-channel projects that attach some assets after
+   publishing a release, `checksum="sha512"` for SHA-512 manifests, with `electron_manifest=True` when
    that manifest is electron-builder's `latest-mac.yml`. npm
    formulae whose dependencies are not on the public npm registry list them as
    `dependencies`, which the updater reads from the tarball's exact
@@ -115,6 +116,11 @@ Every package, formula or cask, needs all of the following in one PR:
   checked against an adjacent bare-digest `<asset>.sha256` or the release's
   checksum manifest. Per-architecture DMGs use `on_arm`/`on_intel` blocks with
   `sha256`, a blank line, then the interpolated `url` (see `Casks/porto.rb`).
+- A cask that also covers Linux puts the DMG's `sha256` and `url` in `on_macos`
+  and each AppImage's in `on_arm`/`on_intel` blocks inside `on_linux`, in that
+  same layout, with every platform's `depends_on`, artifacts, `zap` and caveats
+  in its own block. Use `app_image` with a versionless `target`, so upgrades
+  keep one path. Only macOS casks get quarantine caveats.
 - `livecheck` with `strategy :github_latest`, `depends_on macos:`, and a `zap`
   only for app data paths the upstream docs name. Prerelease-only projects
   instead use a `:github_releases` livecheck limited to their prerelease tags

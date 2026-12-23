@@ -113,9 +113,12 @@ style and regression tests, and evaluates all platform definitions with
 `brew readall --os=all --arch=all --aliases mbianchidev/tap`.
 
 Compatible packages are installed and removed on ARM Macs and Linux
-x86_64/aarch64 runners. Strict online DMG cask audits run on macOS because they
-need `hdiutil`. Packages remain independent; an unavailable platform is reported
-as skipped rather than blocking unrelated packages.
+x86_64/aarch64 runners. A cask gets its strict online audit on each platform it
+supports; DMGs are audited on macOS only because they need `hdiutil`. Packages
+remain independent; an unavailable platform is reported as skipped rather than
+blocking unrelated packages. Installing an AppImage runs only its
+`--appimage-extract` option, which Homebrew uses to read the menu entry; the app
+is not started.
 
 Cask audits skip only `livecheck_version`, which compares the definition with
 the newest upstream release at that moment. Upstream projects release often, so
@@ -246,6 +249,13 @@ explicitly. The same
 digest and checksum verification, batching, CI and merge rules apply. When one
 of these projects publishes stable releases, change its registry entry,
 livecheck and audit exception in one PR.
+
+A preview-channel project registered with `late_assets=True` publishes its
+release first and attaches some assets later, such as Linux packages built on
+other runners. Until every registered asset and checksum file is there, the
+updater and the merger treat the previous complete release as the latest one and
+print a warning naming what is missing. The other packages keep updating. A
+release that never gets its assets keeps warning until a newer complete one.
 
 Moguri releases come from [`moguri-dev/moguri`](https://github.com/moguri-dev/moguri)
 and publish one Apple silicon DMG listed in `SHA256SUMS` (`single_dmg` with a

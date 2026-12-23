@@ -190,7 +190,7 @@ packages.each do |path|
         summary("Passed #{qualified}: install, formula test, uninstall.")
       end
     end
-  elsif RUBY_PLATFORM.include?("darwin")
+  else
     next unless compatible?(:cask, qualified)
 
     run!("python3", "-m", "scripts.ci.package_updates", "--prefetch", token)
@@ -202,7 +202,8 @@ packages.each do |path|
     end
 
     audit_cask!(qualified)
-    sentinel = File.join(ENV.fetch("HOME"), "Library", "Application Support", token, "tap-ci-retained.txt")
+    data = RUBY_PLATFORM.include?("darwin") ? ["Library", "Application Support"] : [".local", "state"]
+    sentinel = File.join(ENV.fetch("HOME"), *data, token, "tap-ci-retained.txt")
     abort "Refusing to overwrite existing cask fixture #{sentinel}." if File.exist?(sentinel)
     FileUtils.mkdir_p(File.dirname(sentinel))
     File.write(sentinel, "mock application data\n")
@@ -219,7 +220,5 @@ packages.each do |path|
     abort "Uninstall removed cask user data: #{qualified}" unless File.read(sentinel) == "mock application data\n"
     FileUtils.rm_f(sentinel)
     summary("Passed #{qualified}: cask install, artifact listing, uninstall, data preservation; no app launched.")
-  else
-    summary("Skipped #{qualified}: cask installation is checked on macOS.")
   end
 end
