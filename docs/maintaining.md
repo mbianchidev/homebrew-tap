@@ -7,7 +7,7 @@
 | Path | Purpose |
 | --- | --- |
 | [`Formula/`](../Formula) | Sendbox, sql-not-so-lite and Moguri TUI package definitions |
-| [`Casks/`](../Casks) | KillSwitch, Porto, Denote, Shipwatch, Stainless and Moguri desktop apps |
+| [`Casks/`](../Casks) | KillSwitch, Porto, Denote, Shipwatch, Stainless, Fire Tools and Moguri desktop apps |
 | [`audit_exceptions/`](../audit_exceptions) | Homebrew audit exceptions, such as allowed GitHub prereleases |
 | [`scripts/ci/`](../scripts/ci) | Package lifecycle checks and verified release updates |
 | [`tests/`](../tests) | Mock-data regression tests |
@@ -196,7 +196,7 @@ full network isolation.
 ### Scheduled updates for all packages
 
 The **Package updates** workflow checks Sendbox, sql-not-so-lite, KillSwitch,
-Porto, Denote, Shipwatch, Stainless, Moguri and Moguri TUI
+Porto, Denote, Shipwatch, Stainless, Fire Tools, Moguri and Moguri TUI
 hourly at **17 minutes past the hour UTC**. It can also run manually from the
 Actions tab on `main`; manual runs default to a dry run. Clear the dry-run option
 to publish updates.
@@ -225,6 +225,11 @@ Porto releases come from [`porto-containers/porto`](https://github.com/porto-con
 and use its `SHA256SUMS` manifest; Denote uses both macOS architecture
 manifests. Identical shared entries across separate manifests are accepted;
 duplicate entries within a manifest or conflicting shared digests fail.
+Fire Tools releases come from [`fire-tools-inc/app`](https://github.com/fire-tools-inc/app)
+and list both DMGs in electron-builder's `latest-mac.yml`
+(`electron_manifest=True` with `checksum="sha512"`). The updater requires that
+manifest to name the release's version, decodes its base64 SHA-512 digests and
+rejects malformed or duplicate entries.
 Both architecture-specific DMGs must be present and verified before a cask
 update is published.
 
@@ -348,6 +353,8 @@ Porto and Denote already publish versioned Intel/ARM DMGs and checksum manifests
 from their release workflows, so the central updater needs no new tap-write
 credentials or source-driven tap branches. Their separate macOS packaging PRs
 correct app sealing while preserving release checksums and provenance.
+Fire Tools publishes both DMGs and `latest-mac.yml` from its own release workflow
+and does not write to this tap.
 Stainless publishes its versioned preview DMG and `SHA256SUMS` from its own
 release tooling without writing to this tap, so it needs no tap credential
 either. Moguri, Moguri TUI and the Moguri SDK publish their DMG, npm tarballs
@@ -380,7 +387,7 @@ KillSwitch and Shipwatch also keep GitHub latest livecheck for independent
 stable-release auditing. Automated or manual updates verify the actual versioned
 DMG, its GitHub digest and the published checksum before changing the cask's
 version and SHA-256. Keep `auto_updates true` and the documented greedy-upgrade
-behavior on the KillSwitch, Porto, Denote and Shipwatch casks while their
+behavior on the KillSwitch, Porto, Denote, Shipwatch and Fire Tools casks while their
 built-in updaters exist.
 
 Stainless's built-in updater is opt-in, needs a user-provided GitHub token 

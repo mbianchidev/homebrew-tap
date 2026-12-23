@@ -98,13 +98,28 @@ def definition_digests(package, text):
     return digests
 
 
+def mock_electron_manifest(version, contents):
+    entries = [
+        (name, base64.b64encode(hashlib.sha512(data).digest()).decode(), len(data))
+        for name, data in contents.items()
+    ]
+    files = "".join(f"- url: {name}\n  sha512: {digest}\n  size: {size}\n" for name, digest, size in entries)
+    return (
+        f"version: {version}\nfiles:\n{files}path: {entries[0][0]}\nsha512: {entries[0][1]}\n"
+        "releaseDate: '2030-01-02T03:04:05.678Z'\n"
+    )
+
+
 def mock_release(package, version="9.8.7", exact=False):
     version = version if exact else mock_version(package, version)
     contents = {
         name: f"mock artifact {name}\n".encode()
         for name in package.asset_names(version)
     }
-    if package.manifest:
+    if package.electron_manifest:
+        manifest = mock_electron_manifest(version, contents)
+        contents[package.manifest] = manifest.encode()
+    elif package.manifest:
         manifest = "".join(
             f"{hashlib.new(package.checksum, data).hexdigest()}  {name}\n"
             for name, data in contents.items()
@@ -591,6 +606,24 @@ class MoguriPackageTests(unittest.TestCase):
 
 
 class DefinitionLayoutTests(unittest.TestCase):
+    def test_electron_manifests_must_match_the_version_and_every_entry(self):
+        contents = {"Mock-1.2.3-arm64.dmg": b"mock arm64", "Mock-1.2.3-x64.dmg": b"mock x64"}
+        manifest = mock_electron_manifest("1.2.3", contents)
+        self.assertEqual(
+            UPDATES.electron_checksums(manifest, "1.2.3"),
+            {name: hashlib.sha512(data).hexdigest() for name, data in contents.items()},
+        )
+        for malformed, version in (
+            (manifest, "1.2.4"),
+            (manifest + "version: 1.2.3\n", "1.2.3"),
+            ("version: 1.2.3\nfiles: []\n", "1.2.3"),
+            (manifest.replace("  sha512: ", "  sha256: ", 1), "1.2.3"),
+            (manifest.replace("==\n  size", "\n  size", 1), "1.2.3"),
+            (manifest.replace("-x64.dmg", "-arm64.dmg"), "1.2.3"),
+        ):
+            with self.subTest(malformed=malformed, version=version), self.assertRaises(ValueError):
+                UPDATES.electron_checksums(malformed, version)
+
     def test_tap_definitions_keep_the_layout_the_updater_rewrites(self):
         for package in UPDATES.PACKAGES.values():
             path = UPDATES.ROOT / package.path
