@@ -1,10 +1,10 @@
 cask "moguri" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.36.0"
+  version "0.36.1"
 
   on_macos do
-    sha256 "4ab3f9edba98d7e3a1d7e0604a8f7902453d665f458944bffc2eb178702f8635"
+    sha256 "d668fc1c273cc93efe64a2f181777fcb337d7710f71787a8d6a1e75ae7f851b2"
 
     url "https://github.com/moguri-dev/moguri/releases/download/v#{version}/Moguri-#{version}-macos-arm64.dmg"
 
@@ -46,12 +46,12 @@ cask "moguri" do
   end
   on_linux do
     on_arm do
-      sha256 "ac7de16fcae15e80564597188833e425f20b2eb212fcbbf755d7ee98c94a604b"
+      sha256 "e5d168a72d2beb06e012f0364e16c23dda57cae5e36a5224902a075897a9079b"
 
       url "https://github.com/moguri-dev/moguri/releases/download/v#{version}/Moguri-#{version}-linux-arm64.AppImage"
     end
     on_intel do
-      sha256 "20a38c6ea0da47737dd8e4bcd4a3ab5ea8510f719590280535af305ff9089edc"
+      sha256 "a5236f41b8afd49bec3d1d834a7c105677870aab984e815c1dedb4dcf93a8400"
 
       url "https://github.com/moguri-dev/moguri/releases/download/v#{version}/Moguri-#{version}-linux-x64.AppImage"
     end
