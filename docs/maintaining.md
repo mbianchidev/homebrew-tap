@@ -258,8 +258,8 @@ print a warning naming what is missing. The other packages keep updating. A
 release that never gets its assets keeps warning until a newer complete one.
 
 Moguri releases come from [`moguri-dev/moguri`](https://github.com/moguri-dev/moguri)
-and publish one Apple silicon DMG listed in `SHA256SUMS` (`single_dmg` with a
-manifest). Moguri TUI releases come from
+and publish one Apple silicon DMG listed in `SHA256SUMS`, then an AppImage per
+Linux architecture with its own checksum file (`late_assets`). Moguri TUI releases come from
 [`moguri-dev/moguri-tui`](https://github.com/moguri-dev/moguri-tui) and publish
 an npm tarball listed in `SHA512SUMS` (`checksum="sha512"`): the updater checks
 each file's SHA-256 against GitHub's digest and its SHA-512 against the
@@ -367,7 +367,7 @@ Fire Tools publishes both DMGs and `latest-mac.yml` from its own release workflo
 and does not write to this tap.
 Stainless publishes its versioned preview DMG and `SHA256SUMS` from its own
 release tooling without writing to this tap, so it needs no tap credential
-either. Moguri, Moguri TUI and the Moguri SDK publish their DMG, npm tarballs
+either. Moguri, Moguri TUI and the Moguri SDK publish their DMG, AppImages, npm tarballs
 and checksum manifests from their own release tooling and do not write to
 this tap.
 Ad-hoc signatures are not Developer ID signing or notarization; casks retain

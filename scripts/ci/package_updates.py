@@ -200,8 +200,12 @@ PACKAGES = {
     ),
     "moguri": Package(
         "moguri", "Casks/moguri.rb", "moguri-dev/moguri",
-        ("Moguri-{version}-macos-arm64.dmg",), "SHA256SUMS",
-        single_dmg=True, prerelease=MOGURI_PRERELEASES, stable=True,
+        (
+            "Moguri-{version}-macos-arm64.dmg", "Moguri-{version}-linux-arm64.AppImage",
+            "Moguri-{version}-linux-x64.AppImage",
+        ),
+        ("SHA256SUMS", "Moguri-{version}-linux-arm64.SHA256SUMS", "Moguri-{version}-linux-x64.SHA256SUMS"),
+        prerelease=MOGURI_PRERELEASES, stable=True, late_assets=True,
     ),
     "moguri-tui": Package(
         "moguri-tui", "Formula/moguri-tui.rb", "moguri-dev/moguri-tui",
