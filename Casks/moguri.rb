@@ -27,15 +27,15 @@ cask "moguri" do
         Or run this once in Terminal. It removes quarantine from this app
         only and skips macOS's first-launch malware check:
           xattr -d -r com.apple.quarantine "#{appdir}/Moguri.app"
-        Repeat after each upgrade.
+        Repeat after each Homebrew upgrade.
         Approve the app before using the moguri command. Installation does
         not start Moguri or change its state. Guide:
           https://github.com/mbianchidev/homebrew-tap/blob/main/docs/macos-security.md
 
-        Moguri's built-in updater recognizes this Homebrew install,
-        reports new releases and leaves the app alone.
-        Quit Moguri, then update with Homebrew:
-          brew upgrade --cask mbianchidev/tap/moguri
+        Moguri updates itself: it downloads and verifies new releases, and
+        installs them after you confirm. To update with Homebrew instead,
+        quit Moguri, then run:
+          brew upgrade --cask --greedy mbianchidev/tap/moguri
 
         The mbianchidev/tap/moguri-tui formula installs the same moguri
         command; install only one of them.
@@ -66,9 +66,10 @@ cask "moguri" do
       unprivileged user namespaces. Ubuntu 23.10 and newer restrict those; see
         https://github.com/moguri-dev/moguri/blob/main/docs/installation.md#linux
 
-      Moguri recognizes this Homebrew install, reports new releases and leaves
-      the app alone. Update with Homebrew, then quit Moguri and open it again:
-        brew upgrade --cask mbianchidev/tap/moguri
+      Moguri updates itself: it downloads and verifies new releases, and
+      installs them after you confirm. To update with Homebrew instead, run
+      this, then quit Moguri and open it again:
+        brew upgrade --cask --greedy mbianchidev/tap/moguri
 
       The mbianchidev/tap/moguri-tui formula installs the same moguri
       command; install only one of them.
@@ -94,4 +95,6 @@ cask "moguri" do
       end
     end
   end
+
+  auto_updates true
 end

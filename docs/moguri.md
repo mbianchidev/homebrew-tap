@@ -69,16 +69,23 @@ publishing a CI-gated update. Upstream attaches the Linux files some time after
 the DMG; the tap waits until all of them are there.
 See [release automation](maintaining.md#release-updates).
 
-Moguri's built-in updater recognizes a Homebrew-managed app (a `Caskroom/moguri`
-directory) on both systems. It still reports newer releases, but downloads nothing and never
-replaces the app, so the cask does not declare `auto_updates` and a plain
-`brew upgrade` updates it. Quit Moguri before upgrading, since Homebrew replaces
-it:
+Moguri updates itself on both systems: it checks its GitHub releases, verifies
+the download and installs it after you confirm. The cask therefore declares
+`auto_updates true`. Homebrew's links point to the installed app, so the
+`moguri` command and `brew uninstall` keep working after such an update.
+
+On a Mac, `brew upgrade` compares the version of the installed app with the tap
+and upgrades it only when it is older. On Linux Homebrew cannot read the
+AppImage's version, so it needs `--greedy`, which also downloads a version that
+Moguri already installed itself. To update with Homebrew, quit Moguri first:
 
 ```bash
 brew update
-brew upgrade --cask mbianchidev/tap/moguri
+brew upgrade --cask --greedy mbianchidev/tap/moguri
 ```
+
+Moguri 0.36.1 and older do not update a Homebrew install themselves. Run those
+commands once to leave them.
 
 Moguri migrates its state forward on first start and refuses state written by
 a newer version, so you cannot downgrade after upgrading.
