@@ -34,7 +34,7 @@ Check each package guide for supported platforms and any separate runtime setup.
 | [Shipwatch](docs/shipwatch.md) | Menu bar app for GitHub releases, Actions and open work | `brew install --cask mbianchidev/tap/shipwatch` |
 | [Stainless](docs/stainless.md) | Preview Chromium-based browser without Google's built-in services | `brew install --cask mbianchidev/tap/stainless` |
 | [Fire Tools](docs/fire-tools.md) | Local-first personal finance and early-retirement planner | `brew install --cask mbianchidev/tap/fire-tools` |
-| [Moguri](docs/moguri.md) | Prerelease local-first AI coding workspace app with its `moguri` command | `brew install --cask mbianchidev/tap/moguri` |
+| [Moguri](docs/moguri.md) | Prerelease local-first AI coding workspace app for macOS and Linux, with its `moguri` command | `brew install --cask mbianchidev/tap/moguri` |
 | [Moguri TUI](docs/moguri-tui.md) | Prerelease Moguri terminal UI and CLI without the desktop app | `brew install mbianchidev/tap/moguri-tui` |
 
 KillSwitch, Porto, Denote, Shipwatch, Stainless, Fire Tools and Moguri are not

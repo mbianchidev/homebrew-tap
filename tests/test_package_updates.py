@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import copy
 import hashlib
 import io
@@ -15,6 +16,16 @@ from scripts.ci import package_updates as UPDATES
 
 
 REAL_NPM_DEPENDENCIES = UPDATES.npm_dependencies
+# A macOS and Linux app whose release gets its AppImages after it is published.
+MOCK_DESKTOP = UPDATES.Package(
+    "mock-desktop", "Casks/mock-desktop.rb", "mock-owner/mock-desktop",
+    (
+        "Mock-{version}-macos-arm64.dmg", "Mock-{version}-linux-arm64.AppImage",
+        "Mock-{version}-linux-x64.AppImage",
+    ),
+    ("SHA256SUMS", "Mock-{version}-linux-arm64.SHA256SUMS", "Mock-{version}-linux-x64.SHA256SUMS"),
+    prerelease=("alpha", "beta", "rc"), stable=True, late_assets=True,
+)
 
 
 def mock_version(package, version):
@@ -34,9 +45,12 @@ def mock_npm_dependencies(package, release, digests):
 
 
 def setUpModule():
-    patcher = mock.patch.object(UPDATES, "npm_dependencies", side_effect=mock_npm_dependencies)
-    patcher.start()
-    unittest.addModuleCleanup(patcher.stop)
+    for patcher in (
+        mock.patch.object(UPDATES, "npm_dependencies", side_effect=mock_npm_dependencies),
+        mock.patch.dict(UPDATES.PACKAGES, {MOCK_DESKTOP.name: MOCK_DESKTOP}),
+    ):
+        patcher.start()
+        unittest.addModuleCleanup(patcher.stop)
 
 
 def mock_resources(package, version):
@@ -603,6 +617,45 @@ class MoguriPackageTests(unittest.TestCase):
         self.assertEqual(UPDATES.published_checksums(f"{digest}  mock.tgz\n"), {"mock.tgz": digest})
         with self.assertRaisesRegex(ValueError, "Invalid"):
             UPDATES.published_checksums(f"{digest}  mock.tgz\n", algorithm="sha512")
+
+
+class LateAssetTests(unittest.TestCase):
+    def setUp(self):
+        self.releases = [mock_release(MOCK_DESKTOP, version, exact=True)[0] for version in ("1.2.3", "1.2.4", "1.2.5")]
+
+    def latest(self):
+        with mock.patch.object(UPDATES.sendbox, "api", return_value=self.releases), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            return UPDATES.latest_release(MOCK_DESKTOP), output.getvalue()
+
+    def without(self, release, name):
+        release["assets"] = [asset for asset in release["assets"] if asset["name"] != name]
+
+    def test_a_complete_release_is_the_latest_without_a_warning(self):
+        self.assertEqual(self.latest(), (self.releases[2], ""))
+
+    def test_waits_for_every_asset_and_checksum_file(self):
+        for name in ("Mock-1.2.5-linux-x64.AppImage", "Mock-1.2.5-linux-arm64.SHA256SUMS"):
+            with self.subTest(name=name):
+                self.setUp()
+                self.without(self.releases[2], name)
+                latest, output = self.latest()
+                self.assertIs(latest, self.releases[1])
+                self.assertEqual(output, f"::warning::mock-desktop 1.2.5 is not complete yet; missing {name}.\n")
+
+    def test_fails_when_no_release_is_complete(self):
+        for release in self.releases:
+            self.without(release, "SHA256SUMS")
+        with self.assertRaisesRegex(ValueError, "no release with every registered asset"):
+            self.latest()
+
+    def test_other_packages_still_fail_on_an_incomplete_latest_release(self):
+        package = UPDATES.PACKAGES["stainless"]
+        release = mock_release(package)[0] | {"assets": []}
+        with mock.patch.object(UPDATES.sendbox, "api", return_value=[release]):
+            self.assertIs(UPDATES.latest_release(package), release)
+        with self.assertRaises(ValueError):
+            UPDATES.release_digests(package, release)
 
 
 class DefinitionLayoutTests(unittest.TestCase):

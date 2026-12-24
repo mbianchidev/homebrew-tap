@@ -18,7 +18,7 @@ guide. Installing a package does not start its application or runtime.
 | [Shipwatch](shipwatch.md) | Menu bar app for GitHub releases, Actions status, issues and pull requests | Intel/Apple silicon Macs, macOS 14+. |
 | [Stainless](stainless.md) | Preview Chromium-based browser without Google's built-in services | Apple silicon Macs, macOS 13+ deployment target. See the package guide for tested versions. |
 | [Fire Tools](fire-tools.md) | Local-first personal finance and early-retirement planner | Intel/Apple silicon Macs, macOS 13+. |
-| [Moguri](moguri.md) | Prerelease AI coding workspace app, with its bundled `moguri` command | Apple silicon Macs, macOS 13+. |
+| [Moguri](moguri.md) | Prerelease AI coding workspace app, with its bundled `moguri` command | Apple silicon Macs, macOS 13+; Linux x86_64/aarch64. |
 | [Moguri TUI](moguri-tui.md) | Prerelease Moguri terminal UI and `moguri` CLI, without the desktop app | Apple silicon Macs, with Homebrew's Node.js 26. |
 
 Each guide covers installation, first use, relevant configuration, upgrades,

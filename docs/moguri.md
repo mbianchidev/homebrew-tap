@@ -5,9 +5,14 @@
 [Moguri](https://moguri.synctune.it/) is a local-first AI coding workspace. Its
 desktop app, terminal UI and `moguri` command share one local service and the
 same sessions. Upstream publishes stable releases and alpha, beta and
-release-candidate prereleases. The cask installs the newest checksummed
-`Moguri-<version>-macos-arm64.dmg` on Apple silicon Macs running macOS 13
-Ventura or newer, the app's minimum. Intel and Linux builds are not published.
+release-candidate prereleases. The cask installs the newest checksummed release:
+
+| System | File | Requirements |
+| --- | --- | --- |
+| macOS | `Moguri-<version>-macos-arm64.dmg` | Apple silicon, macOS 13 Ventura or newer |
+| Linux | `Moguri-<version>-linux-x64.AppImage` or `-linux-arm64.AppImage` | x86_64 or aarch64; see [Linux](#linux) |
+
+Intel Mac builds are not published.
 
 For the terminal UI and CLI without the desktop app, use the
 [Moguri TUI formula](moguri-tui.md) instead.
@@ -18,8 +23,9 @@ For the terminal UI and CLI without the desktop app, use the
 brew install --cask mbianchidev/tap/moguri
 ```
 
-This installs `Moguri.app` and links the `moguri` command to the launcher
-bundled in the app. Installation does not start Moguri or its service, and it
+On a Mac this installs `Moguri.app` and links the `moguri` command to the
+launcher bundled in the app. On Linux it installs the AppImage with a menu entry,
+and a `moguri` command that runs the CLI inside it. Installation does not start Moguri or its service, and it
 does not change existing state. With the cask you do not need the app's
 **Settings > General > Command line > Install `moguri` command** action.
 
@@ -35,6 +41,17 @@ and [setup guide](https://github.com/moguri-dev/moguri/blob/main/docs/setup.md)
 for first use: sign in to a model provider or configure a local model, then add
 a project or start a chat.
 
+## Linux
+
+The AppImage needs `fusermount3` (package `fuse3`), an unlocked Secret Service
+keyring such as GNOME Keyring or KWallet, `git` and ripgrep, and unprivileged
+user namespaces. Ubuntu 23.10 and newer restrict those namespaces, so the app
+does not start there without a system change; use the `.deb` from the
+[Moguri release](https://github.com/moguri-dev/moguri/releases) on Ubuntu
+instead. The upstream
+[Linux guide](https://github.com/moguri-dev/moguri/blob/main/docs/installation.md#linux)
+lists every requirement and what differs from macOS.
+
 ## macOS security
 
 **Moguri is ad-hoc signed, not Developer ID signed or notarized.** Gatekeeper
@@ -46,15 +63,17 @@ app before using the command.
 
 ## Updates
 
-The tap checks Moguri prereleases hourly and verifies the DMG against its GitHub
-asset digest and the release's `SHA256SUMS` before publishing a CI-gated update.
+The tap checks Moguri releases hourly and verifies the DMG and both AppImages
+against their GitHub asset digests and the release's checksum files before
+publishing a CI-gated update. Upstream attaches the Linux files some time after
+the DMG; the tap waits until all of them are there.
 See [release automation](maintaining.md#release-updates).
 
 Moguri's built-in updater recognizes a Homebrew-managed app (a `Caskroom/moguri`
-directory). It still reports newer releases, but downloads nothing and never
+directory) on both systems. It still reports newer releases, but downloads nothing and never
 replaces the app, so the cask does not declare `auto_updates` and a plain
 `brew upgrade` updates it. Quit Moguri before upgrading, since Homebrew replaces
-the app bundle:
+it:
 
 ```bash
 brew update
@@ -71,8 +90,9 @@ brew uninstall --cask mbianchidev/tap/moguri
 ```
 
 Uninstall removes the app and its `moguri` link. It keeps your sessions,
-artifacts and settings in `~/Library/Application Support/Moguri` and the
-credentials Moguri saved in the macOS Keychain, so a reinstall picks up where you
+artifacts and settings in `~/Library/Application Support/Moguri`, or
+`~/.local/state/moguri` on Linux, and the credentials Moguri saved in the macOS
+Keychain or the Linux keyring, so a reinstall picks up where you
 left off. If you installed the command from the app's Settings, remove it there
 first; that command lives in `~/.local/bin/moguri`.
 
@@ -86,8 +106,9 @@ brew uninstall --cask --zap mbianchidev/tap/moguri
 
 | Path | Contents |
 | --- | --- |
-| `~/Library/Application Support/Moguri` | Encrypted sessions, artifacts and settings, shared with the TUI |
+| `~/Library/Application Support/Moguri` (macOS) | Encrypted sessions, artifacts and settings, shared with the TUI |
+| `~/.local/state/moguri` (Linux) | The same on Linux |
 
-`--zap` does not touch a state directory you selected with `MOGURI_STATE_DIR`,
-your projects, or Moguri's Keychain items; remove those yourself once you no
+`--zap` does not touch a state directory you selected with `MOGURI_STATE_DIR` or
+`XDG_STATE_HOME`, your projects, or Moguri's Keychain or keyring items; remove those yourself once you no
 longer need them.
