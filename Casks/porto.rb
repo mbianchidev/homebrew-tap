@@ -1,13 +1,13 @@
 cask "porto" do
-  version "1.14.0"
+  version "1.14.1"
 
   on_arm do
-    sha256 "f2fafda1e114f7e5f1a1ee103cef9bae46ac84f9e57cf077adecc297d1045511"
+    sha256 "363b84542e1fcf616ebbadb8688a5268d764eeba6d58c6c0fca3b2e5d894aa72"
 
     url "https://github.com/porto-containers/porto/releases/download/v#{version}/porto-desktop_#{version}_darwin_arm64.dmg"
   end
   on_intel do
-    sha256 "0518b112fa0fbc642a336a5400046bc89dc2990030dd13aecb59d99af02a9521"
+    sha256 "de1b8066462587344c93a41a8f6e144d1c266adc93b81048afdb0dde9c914a4a"
 
     url "https://github.com/porto-containers/porto/releases/download/v#{version}/porto-desktop_#{version}_darwin_amd64.dmg"
   end
