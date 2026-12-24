@@ -84,6 +84,12 @@ brew update
 brew upgrade --cask --greedy mbianchidev/tap/moguri
 ```
 
+On a Mac, Homebrew asks an open Moguri to quit before it upgrades or uninstalls
+the app, and opens the new version after an upgrade. It waits 10 seconds and
+then replaces the app anyway, and it cannot quit a Moguri whose own terminal runs
+`brew`. An upgrade uses the rules of the version it replaces, so the first one to
+a version with this step still needs you to quit Moguri yourself.
+
 Moguri 0.36.1 and older do not update a Homebrew install themselves. Run those
 commands once to leave them.
 

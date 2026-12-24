@@ -14,6 +14,8 @@ cask "moguri" do
     app "Moguri.app"
     binary "#{appdir}/Moguri.app/Contents/Resources/app/dist/moguri"
 
+    uninstall quit: "dev.moguri.app"
+
     zap trash: "~/Library/Application Support/Moguri"
 
     caveats do
