@@ -397,7 +397,7 @@ KillSwitch and Shipwatch also keep GitHub latest livecheck for independent
 stable-release auditing. Automated or manual updates verify the actual versioned
 DMG, its GitHub digest and the published checksum before changing the cask's
 version and SHA-256. Keep `auto_updates true` and the documented greedy-upgrade
-behavior on the KillSwitch, Porto, Denote, Shipwatch and Fire Tools casks while their
+behavior on the KillSwitch, Porto, Denote, Shipwatch, Fire Tools and Moguri casks while their
 built-in updaters exist.
 
 Stainless's built-in updater is opt-in, needs a user-provided GitHub token 
