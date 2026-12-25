@@ -167,8 +167,10 @@ abort "Homebrew is not using the checked-out tap." unless File.realpath(tap_root
 abort "Homebrew is not testing the event revision." unless
   capture!("git", "-C", tap_root, "rev-parse", "HEAD") == ENV.fetch("GITHUB_SHA")
 
-packages = Dir.glob("#{root}/{Formula,Casks}/**/*.rb").sort
-summary("No formulas or casks to install.") if packages.empty?
+packages = JSON.parse(ENV.fetch("LIFECYCLE_PACKAGES")).map { |path| File.join(root, path) }
+abort "No packages were selected for lifecycle checks." if packages.empty?
+missing = packages.reject { |path| File.file?(path) }
+abort "Selected package definitions do not exist: #{missing.join(", ")}" unless missing.empty?
 
 packages.each do |path|
   token = File.basename(path, ".rb")

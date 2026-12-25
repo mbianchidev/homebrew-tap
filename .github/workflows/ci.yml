@@ -31,10 +31,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      packages: ${{ steps.discover.outputs.packages }}
+      lifecycle: ${{ steps.lifecycle.outputs.packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The first parent is the base of both PR merge commits and generated update commits.
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Preload verified pinned Python through the release asset API
@@ -66,6 +68,19 @@ jobs:
             ruby "$file"
           done
           python3 -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Select packages for lifecycle checks
+        id: lifecycle
+        env:
+          CHANGED_ONLY: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/automation/package-updates-') }}
+        run: |
+          arguments=()
+          if [[ "$CHANGED_ONLY" == true ]]; then
+            arguments=(--base 'HEAD^1')
+          fi
+          packages="$(python3 -m scripts.ci.changed_packages "${arguments[@]}")"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "Lifecycle packages: $packages" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Homebrew against the event revision
         if: steps.discover.outputs.packages == 'true'
@@ -104,7 +119,7 @@ jobs:
   install:
     name: Package lifecycle (${{ matrix.runner }})
     needs: validate
-    if: needs.validate.outputs.packages == 'true'
+    if: needs.validate.outputs.lifecycle != '[]'
     timeout-minutes: 30
     strategy:
       fail-fast: true
@@ -174,6 +189,7 @@ jobs:
       - name: Install, exercise and remove compatible packages
         env:
           TAP_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          LIFECYCLE_PACKAGES: ${{ needs.validate.outputs.lifecycle }}
         run: ruby scripts/ci/test-packages.rb
 
   request-merge:

@@ -83,10 +83,12 @@ Every package, formula or cask, needs all of the following in one PR:
    When an upstream repository moves, update `url`, `homepage`, its registry
    `repository` and docs links in one PR. The updater rejects releases whose
    download URLs name another owner, even though GitHub redirects old URLs.
-4. **Lifecycle coverage.** `scripts/ci/test-packages.rb` discovers packages and
-   runs install, test and uninstall on ARM macOS and Linux x86_64/aarch64. Add
-   a package-specific check under `scripts/ci/` only when the default is not
-   enough, using disposable directories, mock data and qualified names.
+4. **Lifecycle coverage.** `scripts/ci/test-packages.rb` runs install, test and
+   uninstall on ARM macOS and Linux x86_64/aarch64, for changed packages on PRs
+   and every package on `main`. Add a package-specific check under
+   `scripts/ci/` only when the default is not enough, using disposable
+   directories, mock data and qualified names, and map it to its definition in
+   `PACKAGE_SCRIPTS` in `scripts/ci/changed_packages.py`.
 5. **Docs.** Add `docs/<name>.md` and rows in the [README](README.md) and
    [docs index](docs/README.md) package tables, and update the package lists in
    the [maintainer guide](docs/maintaining.md). Non-notarized apps link the
