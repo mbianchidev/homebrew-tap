@@ -283,9 +283,11 @@ branches and PRs are reused after interrupted publication or CI dispatch; closed
 or merged PRs are not duplicated, and unexpected branch edits are never replaced
 or force-pushed. Each non-dry update check closes older bot-generated,
 release-only PRs without merging them once their versions are already on
-`main`, or as soon as any of their packages has a newer stable release, since
-the merger accepts only latest releases. The same check then publishes the
-replacement batch. Modified or unrelated PRs, and PRs with unresolved review
+`main`, as soon as any of their packages has a newer stable release, or when
+another package's release or a new `main` revision replaces their batch, since
+the merger accepts only the batch with every latest release on current `main`.
+The same check then publishes the replacement batch, so at most one generated PR
+normally stays open. Modified or unrelated PRs, and PRs with unresolved review
 feedback, are preserved with an explicit warning.
 
 The workflow uses the repository-scoped `GITHUB_TOKEN`, not a new personal token
@@ -330,7 +332,7 @@ Token-created merges do not trigger normal push CI, so the merger explicitly
 dispatches full post-merge package CI on `main`. If the immediate hand-off is
 interrupted or blocked by pending checks or reviews, a successful existing
 update CI run redispatches the trusted merger on the next hourly update check
-without repeating native CI. A PR superseded by a newer upstream release is not
+without repeating native CI. A PR superseded by a newer release or batch is not
 merged; the next check closes it and publishes a fresh batch. Maintainers can
 also run the merge workflow manually on `main` with its successful native CI run
 ID; manual merge validation defaults to a dry run.

@@ -448,7 +448,7 @@ class ReleaseUpdateTests(unittest.TestCase):
                 releases[api_path] = response
             with mock.patch.object(UPDATES, "ROOT", root), \
                     mock.patch.object(UPDATES, "require_hosted_main"), \
-                    mock.patch.object(UPDATES, "retire_updates"), \
+                    mock.patch.object(UPDATES, "retire_updates") as retire, \
                     mock.patch.object(UPDATES, "git", return_value="a" * 40), \
                     mock.patch.object(UPDATES.sendbox, "api", side_effect=releases.__getitem__), \
                     mock.patch.object(UPDATES, "publish_updates") as publish:
@@ -457,6 +457,7 @@ class ReleaseUpdateTests(unittest.TestCase):
                 updates, base = publish.call_args.args
                 self.assertEqual(base, "a" * 40)
                 self.assertEqual({package.name for package, _, _ in updates}, set(UPDATES.PACKAGES))
+                retire.assert_called_once_with(UPDATES.update_branch(updates, base))
 
     def test_publication_rejects_single_package_mode_and_merge_requires_hosted_main(self):
         with mock.patch.object(UPDATES, "require_hosted_main"), \
@@ -1479,6 +1480,35 @@ class RetirementTests(unittest.TestCase):
         self.assertIn("newer verified upstream releases", closes[0][-1])
         UPDATES.check_reviews.assert_called_once_with(1)
 
+    def use_batch_branch(self):
+        branch = UPDATES.update_branch([(self.package, self.release, self.candidate)], self.base)
+        self.pull["head"]["ref"] = branch
+        self.responses[f"{self.prefix}/pulls/1"]["head"]["ref"] = branch
+        return branch
+
+    def test_closes_pending_batch_replaced_by_the_current_batch(self):
+        (self.root / self.package.path).write_text(self.original)
+        self.use_batch_branch()
+        UPDATES.retire_updates("automation/package-updates-" + "0" * 16)
+        closes = [call for call in self.commands if call[:3] == ("gh", "pr", "close")]
+        self.assertEqual(len(closes), 1)
+        self.assertIn("newer update batch", closes[0][-1])
+        UPDATES.check_reviews.assert_called_once_with(1)
+
+    def test_preserves_current_batch(self):
+        (self.root / self.package.path).write_text(self.original)
+        UPDATES.retire_updates(self.use_batch_branch())
+        self.assert_no_close()
+
+    def test_preserves_pending_batch_whose_release_is_no_longer_latest_upstream(self):
+        (self.root / self.package.path).write_text(self.original)
+        self.use_batch_branch()
+        withdrawn, _ = mock_release(self.package, "1.2.3")
+        self.responses[f"repos/{self.package.repository}/releases/latest"] = withdrawn
+        del self.responses[f"repos/{self.package.repository}/releases/tags/v1.2.4"]
+        UPDATES.retire_updates("automation/package-updates-" + "0" * 16)
+        self.assert_no_close()
+
     def test_preserves_foreign_nonbot_and_modified_update_prs(self):
         for change in (
             {"user": {"login": "mock-maintainer", "type": "User"}},
@@ -1509,10 +1539,7 @@ class RetirementTests(unittest.TestCase):
     def test_reads_all_pages_and_recognizes_verified_batch_updates(self):
         unrelated = copy.deepcopy(self.pull)
         unrelated["head"]["ref"] = "feature/mock"
-        self.pull["head"]["ref"] = UPDATES.update_branch([
-            (self.package, self.release, self.candidate),
-        ], self.base)
-        self.responses[f"{self.prefix}/pulls/1"]["head"]["ref"] = self.pull["head"]["ref"]
+        self.use_batch_branch()
         self.pages = [[unrelated], [self.pull]]
         UPDATES.retire_updates()
         self.assertEqual(sum(call[:3] == ("gh", "pr", "close") for call in self.commands), 1)

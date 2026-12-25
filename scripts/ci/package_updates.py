@@ -932,7 +932,7 @@ def merge_update(run_id, dry_run=False):
     run("gh", "workflow", "run", "ci.yml", "--repo", REPOSITORY, "--ref", "main")
 
 
-def retire_updates():
+def retire_updates(current_branch=None):
     pages = json.loads(run(
         "gh", "api", "--paginate", "--slurp",
         f"repos/{REPOSITORY}/pulls?state=open&base=main&per_page=100", capture=True,
@@ -975,14 +975,14 @@ def retire_updates():
             path for path in candidates
             if known[path].parse_version(current_version(known[path], (ROOT / path).read_text())) < proposed[path]
         ]
-        # The merger only accepts latest releases, so one outdated package blocks the whole batch.
-        outdated = [
-            path for path in pending
-            if proposed[path] < known[path].parse_version(
-                release_version(known[path], latest_release(known[path])),
-            )
-        ]
-        if pending and not outdated:
+        latest = {
+            path: known[path].parse_version(release_version(known[path], latest_release(known[path])))
+            for path in pending
+        }
+        # The merger only accepts the current batch: every latest release, based on current main.
+        outdated = any(proposed[path] < latest[path] for path in pending)
+        withdrawn = any(proposed[path] > latest[path] for path in pending)
+        if pending and not outdated and (withdrawn or current_branch in (None, branch)):
             continue
         comparison = sendbox.api(f"repos/{REPOSITORY}/compare/main...{head}")
         base = comparison["merge_base_commit"]["sha"]
@@ -1023,6 +1023,8 @@ def retire_updates():
                 "--comment", (
                     "Superseded by newer verified upstream releases; the updater publishes "
                     "a fresh batch. " if outdated else
+                    "Superseded by a newer update batch covering every pending release on current main. "
+                    if pending else
                     "Superseded by verified package releases already on main. "
                 ) + "Closing this release-only update without merging it.",
             )
@@ -1050,7 +1052,6 @@ def main(arguments=None):
         require_hosted_main()
         if arguments.package:
             raise ValueError("Publishing must batch all packages; --package is for dry runs only.")
-        retire_updates()
     base = git("rev-parse", "HEAD") if not arguments.dry_run else None
     packages = [PACKAGES[arguments.package]] if arguments.package else PACKAGES.values()
     updates = []
@@ -1070,6 +1071,8 @@ def main(arguments=None):
             print(f"Would update {package.path}: {current_version(package, original)} -> {version}; no writes.")
         else:
             updates.append((package, release, updated))
+    if not arguments.dry_run:
+        retire_updates(update_branch(updates, base) if updates else None)
     if updates:
         publish_updates(updates, base)
 
