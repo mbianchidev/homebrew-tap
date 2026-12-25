@@ -1,28 +1,28 @@
 class SqlNotSoLite < Formula
   desc "Lightweight SQLite-as-a-service daemon with an embedded web GUI"
   homepage "https://github.com/synctune-open/sql-not-so-lite"
-  version "0.1.1"
+  version "0.2.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.1.1/sql-not-so-lite_0.1.1_darwin_arm64.tar.gz"
-      sha256 "6f5da6762dbe187cd6709887c0857130c9747126fa803df24b94cf9e5ce663de"
+      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.2.0/sql-not-so-lite_0.2.0_darwin_arm64.tar.gz"
+      sha256 "0ed2a9b123b69e761e750eb0182de8282f6a438d2d9dbd90920c0d9e18b59488"
     end
     on_intel do
-      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.1.1/sql-not-so-lite_0.1.1_darwin_amd64.tar.gz"
-      sha256 "1f517c4a1a0a407b609f1ed946e3d4ebdc8841f6eca57efab5c0f8aeb5d158d9"
+      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.2.0/sql-not-so-lite_0.2.0_darwin_amd64.tar.gz"
+      sha256 "7cc584867f86c0b16c1a55d17636728dc60be4759c0101ce98bd33a0a5367f8d"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.1.1/sql-not-so-lite_0.1.1_linux_arm64.tar.gz"
-      sha256 "b1811d840b879ab8f8378a311bb74ce5eaf99489ed0453f2176d7f783dd9acac"
+      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.2.0/sql-not-so-lite_0.2.0_linux_arm64.tar.gz"
+      sha256 "b6f5e97b52219eb270c5a8d7a1544a8211605de6c23ca7184be06f2d95d068cf"
     end
     on_intel do
-      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.1.1/sql-not-so-lite_0.1.1_linux_amd64.tar.gz"
-      sha256 "fea94db777759174abc67ab8036042f3dc9294da40949f9a40874a1a1eef66db"
+      url "https://github.com/synctune-open/sql-not-so-lite/releases/download/v0.2.0/sql-not-so-lite_0.2.0_linux_amd64.tar.gz"
+      sha256 "172cbaedb6079e7a979e4e2c1714a0c35e9b70063983bbbb0e0fc735b3e55449"
     end
   end
 
