@@ -118,11 +118,10 @@ compares the revision with its base and selects changed definitions, packages
 whose audit exception changed, and the package behind a changed
 `scripts/ci/killswitch.rb` or `scripts/ci/sendbox.py`. Changes to the shared
 lifecycle harness (`ci.yml`, `test-packages.rb`, `livecheck.rb`,
-`setup-python.sh`) select every package. When nothing is selected, the lifecycle
+`setup-python.sh`, and `package_updates.py`, which prefetches the downloads)
+select every package. When nothing is selected, the lifecycle
 jobs are skipped. Definition checks always cover the whole tap, and runs on
-`main` or manually dispatched on other branches exercise every package. An edit
-to `package_updates.py` alone, which also prefetches lifecycle downloads, gets
-its full lifecycle run only on `main`.
+`main` or manually dispatched on other branches exercise every package.
 
 Compatible packages are installed and removed on ARM Macs and Linux
 x86_64/aarch64 runners. A cask gets its strict online audit on each platform it

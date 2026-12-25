@@ -54,7 +54,7 @@ class ChangedPackagesTest(unittest.TestCase):
 
     def test_unrelated_changes_select_nothing(self):
         self.write("tests/test_mock.py", "updated\n")
-        self.write("scripts/ci/package_updates.py", "updated\n")
+        self.write("scripts/ci/changed_packages.py", "updated\n")
         self.assertEqual(self.changed(), [])
 
     def test_package_script_selects_its_package(self):

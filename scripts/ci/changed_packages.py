@@ -10,6 +10,7 @@ import sys
 HARNESS = {
     ".github/workflows/ci.yml",
     "scripts/ci/livecheck.rb",
+    "scripts/ci/package_updates.py",
     "scripts/ci/setup-python.sh",
     "scripts/ci/test-packages.rb",
 }
