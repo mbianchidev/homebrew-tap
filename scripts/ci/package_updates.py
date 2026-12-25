@@ -698,7 +698,7 @@ def publish_updates(updates, base):
             "--body", (
                 f"Update published releases from each package's registered channel: {versions}.\n\n"
                 "All supported release artifacts match GitHub asset digests and published "
-                "checksums. Full native package CI is explicitly dispatched for this revision; "
+                "checksums. Native CI for the updated packages is explicitly dispatched for this revision; "
                 "the token-created PR run awaiting approval is redundant and needs no action. "
                 "When native CI passes, it hands off to a trusted main-branch workflow that "
                 "merges only verified release-field changes with no unresolved review feedback."

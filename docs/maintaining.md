@@ -112,6 +112,18 @@ CI discovers `Formula/` and `Casks/`, accepts an empty tap, checks Ruby syntax,
 style and regression tests, and evaluates all platform definitions with
 `brew readall --os=all --arch=all --aliases mbianchidev/tap`.
 
+Pull requests, including generated update batches, run lifecycle checks only for
+the packages they change. [`changed_packages.py`](../scripts/ci/changed_packages.py)
+compares the revision with its base and selects changed definitions, packages
+whose audit exception changed, and the package behind a changed
+`scripts/ci/killswitch.rb` or `scripts/ci/sendbox.py`. Changes to the shared
+lifecycle harness (`ci.yml`, `test-packages.rb`, `livecheck.rb`,
+`setup-python.sh`) select every package. When nothing is selected, the lifecycle
+jobs are skipped. Definition checks always cover the whole tap, and runs on
+`main` or manually dispatched on other branches exercise every package. An edit
+to `package_updates.py` alone, which also prefetches lifecycle downloads, gets
+its full lifecycle run only on `main`.
+
 Compatible packages are installed and removed on ARM Macs and Linux
 x86_64/aarch64 runners. A cask gets its strict online audit on each platform it
 supports; DMGs are audited on macOS only because they need `hdiutil`. Packages
@@ -298,11 +310,11 @@ in-progress check set only delays the merge. It never starts jobs, and GitHub
 reports it as failed once the PR closes, so the merger and updater delete it
 just before merging or closing a generated update. They delete only jobless,
 approval-pending `ci.yml` runs from `github-actions[bot]` on that exact update
-branch and head; a cleanup error is a warning and never blocks the update. All
-native lifecycle checks and
-strict cask audits remain enabled. Existing failed current-head CI is reported
+branch and head; a cleanup error is a warning and never blocks the update. Native
+lifecycle checks and strict cask audits cover every package in the batch. Existing failed current-head CI is reported
 for attention, not silently retried or accepted. The full tap keeps its ARM
-macOS and x86_64/aarch64 Linux lifecycle coverage.
+macOS and x86_64/aarch64 Linux lifecycle coverage in the post-merge run on
+`main`.
 
 Token-dispatched runs cannot trigger `workflow_run`, so once every definition
 and native job passes, the dispatched **Packages** run's final job dispatches
