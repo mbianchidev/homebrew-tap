@@ -163,7 +163,7 @@ PACKAGES = {
         tuple(f"sendbox-{{version}}-{target}.tar.gz" for target in sendbox.PLATFORMS),
     ),
     "sql-not-so-lite": Package(
-        "sql-not-so-lite", "Formula/sql-not-so-lite.rb", "mbianchidev/sql-not-so-lite",
+        "sql-not-so-lite", "Formula/sql-not-so-lite.rb", "synctune-open/sql-not-so-lite",
         tuple(
             f"sql-not-so-lite_{{version}}_{target}.tar.gz"
             for target in ("darwin_arm64", "darwin_amd64", "linux_arm64", "linux_amd64")

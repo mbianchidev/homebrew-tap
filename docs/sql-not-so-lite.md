@@ -2,7 +2,7 @@
 
 [Documentation](README.md)
 
-[sql-not-so-lite](https://github.com/mbianchidev/sql-not-so-lite) is a SQLite
+[sql-not-so-lite](https://github.com/synctune-open/sql-not-so-lite) is a SQLite
 daemon with a gRPC API and an embedded web GUI. The formula installs published
 binaries with the React/Vite GUI already embedded in `sqnsl`. Go, Node.js and
 source builds are not required.
@@ -48,7 +48,7 @@ brew services stop mbianchidev/tap/sql-not-so-lite
 
 Run as your normal user, not with `sudo`. Do not also run `sqnsl install` when
 using `brew services`. See the
-[upstream documentation](https://github.com/mbianchidev/sql-not-so-lite#readme)
+[upstream documentation](https://github.com/synctune-open/sql-not-so-lite#readme)
 for API, GUI and configuration usage.
 
 ## Upgrades and removal
