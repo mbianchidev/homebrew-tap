@@ -2,9 +2,9 @@ class Sendbox < Formula
   desc "Run coding agents in policy-controlled Linux virtual machines"
   homepage "https://sendbox.synctune.it/"
   # The updater needs one version before the interpolated, metadata-safe default URL.
-  version "0.2.8"
+  version "0.2.9"
   url "https://github.com/sendbox-dev/sendbox/releases/download/v#{version}/sendbox-#{version}-macos-arm64.tar.gz"
-  sha256 "2af6f2552301ceb8ea2d0dd4a8e7fa7f2a6f80a50699a26fbe59c8688042c534"
+  sha256 "acd9e15c8e041bd1cdf52c25da02579aebac6dff9e97202fdf7b57278ca1ddb4"
   license "Apache-2.0"
 
   on_macos do
@@ -22,12 +22,12 @@ class Sendbox < Formula
 
     on_intel do
       url "https://github.com/sendbox-dev/sendbox/releases/download/v#{version}/sendbox-#{version}-linux-x86_64.tar.gz"
-      sha256 "c92d03f7cb297ef1b9a656cd0d7f18b0870833da0cf408ba088c8077270016d5"
+      sha256 "47532273f266e5b691d3d058d2a8b7e5561292d7d1e9b521bde93c32a6a9b6db"
     end
 
     on_arm do
       url "https://github.com/sendbox-dev/sendbox/releases/download/v#{version}/sendbox-#{version}-linux-aarch64.tar.gz"
-      sha256 "16807b57691cb5f02e98ff141c9b9bee210d4e011e944374b52bfe212a0aa764"
+      sha256 "584fde1cc76bccb39abf40276d131dc4c61c6e7c96f082bf8e6ddd09d4bf1611"
     end
   end
 
