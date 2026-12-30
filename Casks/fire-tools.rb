@@ -1,13 +1,13 @@
 cask "fire-tools" do
-  version "2.5.26"
+  version "2.5.27"
 
   on_arm do
-    sha256 "d56a3bf4363cde60767aecf7deeedd9e4416120193f719ab0c35fc994e3767db"
+    sha256 "6da75be1e3bc0deab163517803b7a9600f1f9ef05069d6667836d846e888390d"
 
     url "https://github.com/fire-tools-inc/app/releases/download/v#{version}/Fire.Tools-#{version}-arm64-mac.dmg"
   end
   on_intel do
-    sha256 "d5f4c5802ccf89a3aea0af779864c8b1363ced2b6b4dafec55e3c982e580ab3a"
+    sha256 "721925278851e9e94a2c55e6d7411f1a7ee99f49aac499f5e96221f93a4b5c2e"
 
     url "https://github.com/fire-tools-inc/app/releases/download/v#{version}/Fire.Tools-#{version}-x64-mac.dmg"
   end
