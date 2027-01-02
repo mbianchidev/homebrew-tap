@@ -30,6 +30,17 @@ class SqlNotSoLite < Formula
     bin.install "sqnsl"
   end
 
+  def caveats
+    <<~EOS
+      mbianchidev/tap is moving to synctune-io/tap and will stop updating.
+      Run this once to keep getting updates, with no reinstall:
+        brew tap synctune-io/tap
+        brew trust --formula synctune-io/tap/sql-not-so-lite
+      Guide:
+        https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md
+    EOS
+  end
+
   service do
     run [opt_bin/"sqnsl", "start"]
     keep_alive true

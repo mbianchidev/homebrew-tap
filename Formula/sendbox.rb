@@ -57,6 +57,13 @@ class Sendbox < Formula
 
   def caveats
     <<~EOS
+      mbianchidev/tap is moving to synctune-io/tap and will stop updating.
+      Run this once to keep getting updates, with no reinstall:
+        brew tap synctune-io/tap
+        brew trust --formula synctune-io/tap/sendbox
+      Guide:
+        https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md
+
       This installs the CLI and signed release payload, not a VM runtime.
       The payload is in #{opt_libexec}.
 

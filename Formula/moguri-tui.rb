@@ -56,6 +56,17 @@ class MoguriTui < Formula
     bin.install_symlink launcher => "moguri"
   end
 
+  def caveats
+    <<~EOS
+      mbianchidev/tap is moving to synctune-io/tap and will stop updating.
+      Run this once to keep getting updates, with no reinstall:
+        brew tap synctune-io/tap
+        brew trust --formula synctune-io/tap/moguri-tui
+      Guide:
+        https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md
+    EOS
+  end
+
   test do
     assert_match "Moguri CLI", shell_output("#{bin}/moguri --help")
     # The SDK's remote worker bridge rejects an invalid bootstrap before touching any state.

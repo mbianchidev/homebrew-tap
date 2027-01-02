@@ -28,6 +28,13 @@ cask "porto" do
 
   caveats do
     <<~EOS
+      mbianchidev/tap is moving to synctune-io/tap and will stop updating.
+      Run this once to keep getting updates, with no reinstall:
+        brew tap synctune-io/tap
+        brew trust --cask synctune-io/tap/porto
+      Guide:
+        https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md
+
       Porto is not Developer ID signed or notarized.
       This cask keeps quarantine, so macOS blocks the first launch.
       If you trust this tap, open Porto once:

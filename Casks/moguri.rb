@@ -20,6 +20,13 @@ cask "moguri" do
 
     caveats do
       <<~EOS
+        mbianchidev/tap is moving to synctune-io/tap and will stop updating.
+        Run this once to keep getting updates, with no reinstall:
+          brew tap synctune-io/tap
+          brew trust --cask synctune-io/tap/moguri
+        Guide:
+          https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md
+
         Moguri is ad-hoc signed, not Developer ID signed or notarized.
         This cask keeps quarantine, so macOS blocks the first launch.
         If you trust this tap, open Moguri once:
@@ -64,6 +71,13 @@ cask "moguri" do
     zap trash: "~/.local/state/moguri"
 
     caveats <<~EOS
+      mbianchidev/tap is moving to synctune-io/tap and will stop updating.
+      Run this once to keep getting updates, with no reinstall:
+        brew tap synctune-io/tap
+        brew trust --cask synctune-io/tap/moguri
+      Guide:
+        https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md
+
       Moguri needs fusermount3 (package fuse3), a Secret Service keyring and
       unprivileged user namespaces. Ubuntu 23.10 and newer restrict those; see
         https://github.com/moguri-dev/moguri/blob/main/docs/installation.md#linux
