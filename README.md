@@ -5,6 +5,20 @@
 Homebrew formulas and casks for [mbianchidev](https://github.com/mbianchidev)
 projects.
 
+> [!IMPORTANT]
+> This tap is moving to [`synctune-io/tap`](https://github.com/synctune-io/homebrew-tap).
+> Both taps work for now, but this one will stop updating.
+>
+> - **New installs:** use the new tap, for example
+>   `brew install --cask synctune-io/tap/moguri`.
+> - **Already installed from here:** run `brew tap synctune-io/tap`, then trust
+>   each package you have with `brew trust --cask synctune-io/tap/<name>` or
+>   `brew trust --formula synctune-io/tap/<name>`. Packages move by themselves
+>   when this tap closes, with no reinstall.
+>
+> Follow the [migration guide](https://github.com/synctune-io/homebrew-tap/blob/main/docs/migrating-from-mbianchidev-tap.md)
+> for the full steps and cleanup.
+
 [Quickstart](#quickstart) | [Packages](#packages) | [Documentation](#documentation) |
 [AI policy](#ai-policy) | [Contributing](#contributing) | [License](#license)
 
