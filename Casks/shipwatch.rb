@@ -1,6 +1,6 @@
 cask "shipwatch" do
-  version "0.0.28"
-  sha256 "07ec98b356b5f02919b2afa86648f39a385709bc90b3538959d2ef9b909c7291"
+  version "0.0.29"
+  sha256 "3785dee147fcebe9b1c6e9e1e171934b7382d960e271a959e8635755fb819d2a"
 
   url "https://github.com/mbianchidev/shipwatch/releases/download/v#{version}/Shipwatch.dmg"
   name "Shipwatch"
